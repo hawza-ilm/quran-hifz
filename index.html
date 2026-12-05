@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light">
+<title>مُحفِّظ مصحف المدينة</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0c6a5a"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Thmanyah Display";font-weight:900;src:url(fonts/thmanyahserifdisplay-Black.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Display";font-weight:700;src:url(fonts/thmanyahserifdisplay-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Text";font-weight:400;src:url(fonts/thmanyahseriftext-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Text";font-weight:700;src:url(fonts/thmanyahseriftext-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Sans";font-weight:500;src:url(fonts/thmanyahsans-Medium.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Sans";font-weight:700;src:url(fonts/thmanyahsans-Bold.woff2) format("woff2");font-display:swap}
+/* One light world: pale green-white app, a mushaf page card with a double green frame. Page view is the centre of every screen. */
+:root{
+  --bg:#f3f7f5; --card:#ffffff; --ink:#16312a; --muted:#587068; --line:#d3e0da; --page:#fffef8;
+  --accent:#0c6a5a; --accent-ink:#ffffff; --accent-soft:#dbeee8;
+  --warn:#9a5b0a; --warn-soft:#fbeed3; --bad:#b0372a; --bad-soft:#f9ddd8; --good:#1b7a43; --good-soft:#d9f0e0;
+  --ui:'Thmanyah Sans','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;--body:'Thmanyah Text','Thmanyah Sans',serif;--disp:'Thmanyah Display','Thmanyah Text',serif; --quran:'Thmanyah Text','Scheherazade New','Traditional Arabic','Noto Naskh Arabic',serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"],:root[data-theme="light"]{color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:16px;line-height:1.6;overflow-x:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit}
+#app{max-width:640px;margin:0 auto;min-height:100%;padding:14px 16px calc(84px + env(safe-area-inset-bottom));padding-top:calc(14px + env(safe-area-inset-top))}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 6px}h3{font-size:16px;margin:0}
+.muted{color:var(--muted)}.small{font-size:13px}
+.row{display:flex;gap:10px;align-items:center}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;font-weight:500}
+.btn:focus-visible,.chip:focus-visible,.nav button:focus-visible,.cell:focus-visible,.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.btn.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;min-height:36px;font-size:14px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;white-space:nowrap;font-size:13px;color:var(--muted)}
+.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip.done{background:var(--good-soft);color:var(--good);border-color:transparent}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.nav{position:fixed;bottom:0;inset-inline:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav div{display:flex;width:100%;max-width:640px}
+.nav button{flex:1;border:0;background:none;padding:10px 4px;cursor:pointer;color:var(--muted);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button.on{color:var(--accent);font-weight:600}
+.nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bar{height:8px;background:var(--accent-soft);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.task{display:flex;flex-direction:column;gap:8px}
+.task .top{display:flex;align-items:center;gap:10px}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-size:15px}
+.dot.done{background:var(--good);border-color:var(--good);color:#fff}
+.pill{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.good{background:var(--good-soft);color:var(--good)}
+.pages{display:flex;flex-wrap:wrap;gap:6px}
+.pg{min-width:44px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:6px 8px;cursor:pointer;background:var(--card);font-size:14px}
+.pg.done{background:var(--good-soft);color:var(--good);border-color:transparent}
+.advice{border-inline-start:4px solid var(--accent);padding:8px 12px;background:var(--accent-soft);border-radius:8px}
+.advice.warn{border-color:var(--warn);background:var(--warn-soft)}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom))}
+.ov>.in{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;min-height:100%}
+.ov .head{display:flex;align-items:center;gap:10px}
+.x{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:20px;flex:none}
+textarea,input,select{font-family:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px}
+.cell{border:1px solid var(--line);border-radius:6px;font-size:11px;text-align:center;padding:5px 0;cursor:pointer;background:var(--card);color:var(--muted);min-height:30px}
+.cell.m{background:var(--accent-soft);color:var(--accent)}.cell.s1{background:var(--bad-soft);color:var(--bad)}
+.cell.s2{background:var(--warn-soft);color:var(--warn)}.cell.s3{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.cell.part{border-style:dashed}
+.sheet{position:fixed;inset:0;background:#0006;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:640px;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 14px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--card);padding:9px 4px;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.bars{display:flex;gap:4px;align-items:flex-end;height:60px}.bars i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:3px}
+/* ---- mushaf page ---- */
+.mp{background:var(--page);border:3px double var(--accent);border-radius:8px;padding:8px 6px;font-family:var(--quran);font-size:22px;direction:rtl;color:#1b1b1b}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--ui);font-size:12px;color:var(--accent);padding:0 2px 5px;border-bottom:1px solid var(--line);margin-bottom:4px;white-space:nowrap}.ph .sn{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}.ph .pb{font-weight:600;background:var(--accent-soft);border-radius:99px;padding:0 8px}
+.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;line-height:2.15;min-height:2.15em;padding:0 2px;column-gap:.28em}
+.ln.sh{justify-content:center;column-gap:.45em}
+.ln.hd{justify-content:center;background:var(--accent-soft);border-radius:6px;color:var(--accent);font-size:.8em;margin:2px 0;font-family:var(--ui);font-weight:600}
+.ln.bs{justify-content:center;font-size:.85em}
+.mw{flex:none;border-radius:5px;padding:0 .04em;transition:background .15s}
+.mw.tg{background:var(--accent-soft)}
+.mw.dim{opacity:.4}
+.mw.hid{color:transparent;border-bottom:2px dotted var(--muted);cursor:pointer}
+.mw.blank{color:transparent;border-bottom:2px solid #dcd4bd}
+.mw.cur{color:transparent;border-bottom:3px solid var(--accent);background:#fff2c4}
+.mw.ty{color:var(--ink);background:#eceff9}
+.mw.ok{color:var(--good)}.mw.typo{color:var(--warn);background:var(--warn-soft)}.mw.bad{color:var(--bad);background:var(--bad-soft)}.mw.miss{color:var(--warn);background:var(--warn-soft)}
+.mw.rev{color:var(--accent);background:#eaf6f1}
+.mw.fl{color:transparent}.mw.fl b{color:var(--ink);font-weight:400}
+.mw.pick{background:#fff2c4}
+.mk{display:inline-block;font-style:normal;font-family:var(--ui);font-size:.48em;line-height:2em;min-width:2em;text-align:center;border:1px solid var(--accent);border-radius:50%;color:var(--accent);margin-inline-start:.35em;vertical-align:middle}
+.mp.pickable .ln:not(.hd):not(.bs){cursor:pointer}
+.ln.right{background:var(--good-soft)}.ln.wrongl{background:var(--bad-soft)}.ln.near{background:var(--warn-soft)}
+.pgnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ibar{position:fixed;left:0;right:0;bottom:var(--kb,0px);margin:0 auto;max-width:640px;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:40;box-shadow:0 -6px 14px #0001}
+.ibar input{font-family:var(--quran);font-size:22px;direction:rtl}
+.shake{animation:sh .25s}@keyframes sh{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer;font-family:var(--quran);font-size:22px;text-align:center;min-height:48px}
+.opts.row2{flex-direction:row;flex-wrap:wrap}.opts.row2 .opt{flex:1 1 40%}
+.opt.right{background:var(--good-soft);border-color:var(--good)}.opt.wrongo{background:var(--bad-soft);border-color:var(--bad)}
+.rl{display:flex;flex-direction:column;gap:6px}
+.rl .it{display:flex;gap:8px;align-items:baseline;font-size:15px;border-bottom:1px solid var(--line);padding:4px 0}
+.qt{font-family:var(--quran);font-size:20px;line-height:2}
+.stk{position:sticky;bottom:0;background:var(--bg);padding:8px 0 4px;z-index:3;display:flex;flex-direction:column;gap:8px;box-shadow:0 -8px 8px -6px var(--bg)}
+.rcard{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}.rcard.r1{background:var(--good-soft)}.rcard.r0{background:var(--bad-soft)}
+.q{font-family:var(--quran);font-size:22px;line-height:2.1}.end{color:var(--accent)}
+table.sch{width:100%;border-collapse:collapse;font-size:14px}table.sch td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}table.sch td:first-child{white-space:nowrap;font-weight:600;width:1%;padding-inline-end:10px}
+.card.q{font-family:var(--quran);font-size:22px;line-height:2.1}
+/* Thmanyah type: display serif headings, text serif body, sans for controls */
+body{font-family:var(--body);font-size:17px}
+h1,h2,h3{font-family:var(--disp);font-weight:900;letter-spacing:0}
+h1{font-size:28px;line-height:1.35}h2{font-size:20px;line-height:1.4}h3{font-size:17px}
+button,.btn,.chip,.pill,.nav button,.seg button,input,select,textarea,label,.pg,.cell,.small{font-family:var(--ui)}
+.btn{font-weight:500;border-radius:16px}.btn.primary{background:#0d1512;border-color:#0d1512;color:#fff}
+.card{border-radius:20px}
+.hero{background:#a6e5bb!important;border-color:#a6e5bb!important;color:#0d1f17}.hero .muted{color:#2c5a3f}.hero h2{font-size:24px}
+.pill{font-weight:500}
+</style>
+</head>
+<body>
+<div id="app"><p class="muted" style="padding:40px 0;text-align:center">جارٍ تحميل المصحف…</p></div>
+<script>
+'use strict';
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AR='٠١٢٣٤٥٦٧٨٩';const ar=n=>String(n).replace(/\d/g,d=>AR[d]);
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return dstr(d)};
+const diffDays=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+const fmt=n=>'<bdi>'+ar(Math.round(n*10)/10).replace('.','٫')+'</bdi>';
+const shuffle=(a,r=Math.random)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,r=Math.random)=>a[Math.floor(r()*a.length)];
+
+/* ---- letters: same skeleton as the build script, plus Persian keyboard letters ---- */
+const MARKRE=/[ؐ-ًؚ-ٰٟۖ-ۭ͏ـ]/g;
+function sk(w){
+  w=String(w).replace(MARKRE,'').replace(/[أإآٱء]/g,'ا').replace(/ا/g,'');
+  w=w.replace(/[ىیے]/g,'ي').replace(/ک/g,'ك').replace(/[ةۀە]/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+  return w.replace(/[^ء-ي]/g,'');
+}
+const sk2=w=>sk(w).replace(/[وي]/g,'');
+function lev(a,b){const d=[];for(let j=0;j<=b.length;j++)d[j]=j;for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]!==b[j-1]?1:0));p=t}}return d[b.length]}
+/* classify a typed word against the expected one:
+   ok (same word, spelling variants ignored) | typo (slip that is not a Quranic word) | valid (another real Quranic word) | wrong */
+function cls(u,e){
+  const a=sk(u),b=sk(e);
+  if(!a)return'wrong';
+  if(a===b)return'ok';
+  const a2=sk2(u),b2=sk2(e);
+  if(a2===b2&&a2.length>=2)return'ok';
+  if(!VOC.has(a)){const d=lev(a,b);if(d<=1&&Math.max(a.length,b.length)>=3)return'typo';if(d<=2&&b.length>=7)return'typo';return'wrong'}
+  return'valid';
+}
+
+/* ============ data ============ */
+let D,A,N,S,mem,pageAy,pageLines,GA,GW,GP,VOC,VOCL,MUT,lineCache={};
+function prep(){
+  A=D.a.map((x,i)=>({s:x[0],a:x[1],w:x[2],p:x[3],l:x[3].reduce((q,y)=>q+y[1],0),pg:x[3][0][0],idx:i}));
+  N=A.length;let g=0;GA=[];GW=[];
+  A.forEach(x=>{x.g0=g;x.n=x.w.length;x.t=x.w.join(' ');for(let k=0;k<x.n;k++){GA.push(x.idx);GW.push(k)}g+=x.n});
+  GP=new Array(g).fill(0);
+  for(let p=1;p<=604;p++)(D.pg[p]||[]).forEach(ln=>{if(ln[0]===0)for(let q=ln[1];q<ln[2];q++)GP[q]=p});
+  pageAy=Array.from({length:606},()=>[]);pageLines=new Array(606).fill(0);
+  A.forEach(x=>x.p.forEach(([p,l])=>{pageAy[p].push([x.idx,l]);pageLines[p]+=l}));
+  VOC=new Map(D.v);VOCL=D.v.map(([k,d])=>({k,d}));MUT=D.m;
+}
+const sFirst=s=>A.findIndex(x=>x.s===s);
+const sName=s=>D.s[s-1][0];
+const label=i=>sName(A[i].s)+' '+ar(A[i].a);
+const rangeLabel=(f,t)=>'<bdi>'+(A[f].s===A[t].s?(f===t?label(f):sName(A[f].s)+' '+ar(A[f].a)+'–'+ar(A[t].a)):label(f)+' ← '+label(t))+'</bdi>';
+const gidOf=(i,k)=>A[i].g0+k;
+function lineOfG(g){ /* index of the text line (0-based among all 15 lines) holding word g */
+  if(lineCache[g]!==undefined)return lineCache[g];
+  const p=GP[g],L=D.pg[p];for(let li=0;li<L.length;li++)if(L[li][0]===0&&g>=L[li][1]&&g<L[li][2])return lineCache[g]=li;
+  return lineCache[g]=-1;
+}
+
+/* ============ state ============ */
+function defState(){return{v:2,ts:0,memStr:'0'.repeat(6236),ptr:0,log:[],pg:{},err:{},days:{},hist:{},jlast:null,nw:{},oldPtr:-1,
+  set:{lines:5,recent:10,old:10,mode:'before',reps:5,size:0,sess:5,times:['06:30','10:00','14:00','18:00','21:30'],gap:40,rmethod:'rq',merge:0,rtime:'08:00'},onb:false}}
+function mergeSet(o){const d=defState().set;const s=Object.assign(d,o||{});if(!s.rmethod)s.rmethod='rq';if(s.merge===7)s.merge=0;return s}
+function loadMem(){mem=new Uint8Array(N);for(let i=0;i<N;i++)mem[i]=S.memStr[i]==='1'?1:0}
+function saveMem(){S.memStr=Array.from(mem).join('')}
+let saveT=null,dbRef=null;
+function save(){S.ts=Date.now();saveMem();clearTimeout(saveT);saveT=setTimeout(persist,600)}
+async function persist(){
+  const blob=JSON.stringify(S);
+  try{localStorage.setItem('mhf2',blob)}catch(e){}
+  if(dbRef){try{await dbRef.set({v:2,blob})}catch(e){}}
+}
+function adopt(o){S=Object.assign(defState(),o);S.set=mergeSet(o.set);loadMem()}
+function importState(txt){const o=JSON.parse(txt);if(!o||!o.memStr)throw 0;adopt(o);save()}
+
+/* ============ memorization helpers ============ */
+const ayLines=i=>A[i].l;
+function memLines(p){let s=0;pageAy[p].forEach(([i,l])=>{if(mem[i])s+=l});return s}
+function pageW(p){return pageLines[p]?Math.min(1,memLines(p)/pageLines[p]):0}
+function memPages(){const r=[];for(let p=1;p<=604;p++){if(pageW(p)>=.15)r.push(p)}return r}
+function pageSurah(p){const a=pageAy[p][0];return a?A[a[0]].s:1}
+function setRange(f,t,v){for(let i=f;i<=t;i++)mem[i]=v}
+function curPage(){return A[Math.min(S.ptr,N-1)].pg}
+function nextUnmem(i){while(i<N&&mem[i])i++;return i<N?i:-1}
+function makeChunk(){
+  let i=nextUnmem(S.ptr);if(i<0)i=nextUnmem(0);if(i<0)return null;
+  const L=S.set.lines,items=[];let acc=0;const s=A[i].s;
+  while(i<N&&!mem[i]&&A[i].s===s){const l=ayLines(i);if(items.length&&Math.abs(acc+l-L)>Math.abs(acc-L))break;items.push(i);acc+=l;i++;if(acc>=L)break}
+  return items;
+}
+const sumL=a=>a.reduce((q,i)=>q+ayLines(i),0);
+const strength=p=>{const g=S.pg[p];return g?g.str:0};
+let SIMD=null;const TD=()=>SIMD||today();
+function prio(p){const g=S.pg[p];if(!g)return 1e6-p;return diffDays(TD(),g.last)/Math.max(g.ivl,1)+(g.str===1?.5:0)}
+/* a weak page (str 1) joins the boost list and returns in later days until 3 strong days in a row */
+function rate(p,str,date){
+  const g=S.pg[p]||{ivl:1,n:0};let ivl=g.ivl||1;
+  if(str===1)ivl=1;else if(str===2)ivl=Math.max(3,Math.round(ivl*1.5));else ivl=Math.min(90,Math.max(7,Math.round(ivl*2.2)));
+  let streak=g.streak||0,boost=!!g.boost;
+  if(str===3){if(g.sd!==date)streak++}else streak=0;
+  if(str===1)boost=true;
+  if(streak>=3)boost=false;
+  S.pg[p]={last:date,ivl,str,n:(g.n||0)+1,streak,boost,sd:str===3?date:g.sd};
+}
+const isJ=p=>p>=D.j[29];
+const tmin=t=>{const [h,m]=(t||'12:00').split(':').map(Number);return h*60+m};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const timesArr=()=>{const t=S.set.times.slice(0,S.set.sess);while(t.length<S.set.sess)t.push('12:00');return t};
+const gapOk=P=>Date.now()-(P.done.lastSess||0)>=S.set.gap*60000;
+const hasJuz=()=>{for(let p=D.j[29];p<=604;p++)if(pageW(p)>=.15)return true;return false};
+const juzPages=()=>{const o=[];for(let p=D.j[29];p<=604;p++)if(pageW(p)>=.15)o.push(p);return o};
+function addErr(i,good,bad){const e=S.err[i]||{e:0,t:today()};if(bad)e.e+=bad;if(good)e.e=Math.max(0,e.e-.5*good);e.t=today();if(e.e<=0)delete S.err[i];else S.err[i]=e}
+function weakList(n=5){return Object.entries(S.err).filter(([i,e])=>e.e>=2&&mem[i]).sort((a,b)=>b[1].e-a[1].e).slice(0,n).map(x=>+x[0])}
+
+/* ============ daily plan ============ */
+function pickPages(cands,q){const out=[];let sum=0;for(const p of cands){if(sum>=q-.01)break;out.push(p);sum+=pageW(p)}return out}
+const sumW=a=>a.reduce((q,p)=>q+pageW(p),0);
+/* review units: every juz is split into two halves (juz 1 = pages 1-11 and 12-21); juz 30 is one whole unit */
+let BLK=null;
+function blocks(){
+  if(BLK)return BLK;BLK=[];
+  for(let j=0;j<29;j++){const a=D.j[j],b=D.j[j+1]-1,h=Math.ceil((b-a+1)/2);BLK.push([a,a+h-1],[a+h,b])}
+  BLK.push([D.j[29],604]);return BLK;
+}
+const blockIdx=p=>blocks().findIndex(([a,b])=>p>=a&&p<=b);
+function genPlan(d){
+  const q=S.set,mp=new Set(memPages());S.nw=S.nw||{};
+  const chunk=makeChunk();
+  /* first time: the pages right before the one being memorized now count as "new" and graduate into old gradually */
+  if((S.nwSeed||0)<2){S.nwSeed=2;
+    const si=A[Math.min(S.ptr,N-1)].s,pg=new Set();
+    for(let i=0;i<N;i++)if(mem[i]&&A[i].s===si)pg.add(A[i].pg);
+    Object.keys(S.nw).forEach(p=>{if(S.nw[p].k===0&&!pg.has(+p))delete S.nw[p]});
+    pg.forEach(p=>{if(!S.nw[p])S.nw[p]={k:0,due:d}})}
+  /* new material: reviewed on widening gaps (1, 2, 3 ... days) until it merges into the old rotation */
+  const due=Object.entries(S.nw).filter(([p,x])=>x.due<=d&&mp.has(+p)).sort((a,b)=>a[1].due.localeCompare(b[1].due)||a[0]-b[0]).map(x=>+x[0]);
+  const recent=q.recent>0?due.slice(0,Math.max(1,Math.ceil(q.recent*1.5))).sort((a,b)=>a-b):[];
+  const rs=new Set(recent),inNew=new Set(Object.keys(S.nw).map(Number));
+  /* old material: strictly in order, half-juz by half-juz; weak pages come back sooner */
+  const pool=[...mp].filter(p=>!rs.has(p)&&!inNew.has(p));
+  const boostC=pool.filter(p=>S.pg[p]&&S.pg[p].boost).sort((a,b)=>(S.pg[a].streak||0)-(S.pg[b].streak||0)||String(S.pg[a].last).localeCompare(String(S.pg[b].last)));
+  const bo=pickPages(boostC,Math.min(q.old,Math.ceil(q.old*.3))),bs=new Set(bo);
+  const byB={};pool.forEach(p=>{(byB[blockIdx(p)]=byB[blockIdx(p)]||[]).push(p)});
+  const nb=blocks().length,ptr=S.oldPtr==null?-1:S.oldPtr;
+  const order=Object.keys(byB).map(Number).sort((a,b)=>((a-ptr-1+nb)%nb)-((b-ptr-1+nb)%nb));
+  let old=bo.slice();const oldB=[];
+  for(const bi of order){if(sumW(old)>=q.old*.5)break;old=old.concat(byB[bi]);oldB.push(bi)}
+  old=[...new Set(old)].sort((a,b)=>a-b);
+  let y=[];for(let k=S.log.length-1;k>=0;k--){const e=S.log[k],gap=diffDays(d,e.d);if(gap>=1&&gap<=2){for(let i=e.f;i<=e.t;i++)y.push(i);break}}
+  return{v:8,new:chunk,yest:y,recent,old,oldB,boost:bo,juz:false,weak:weakList(5),done:{new:false,sess:0,lastSess:0,yest:false,weak:false,juz:false,pages:{}}};
+}
+/* a reviewed new page: widen the gap on success, shorten it on weakness, merge into old at the end */
+function advanceNew(p,s,d){
+  const x=(S.nw||{})[p];if(!x)return;
+  if(s==null){x.due=addDays(d,1);return}
+  if(s===1){x.k=Math.max(0,x.k-2);x.due=addDays(d,1)}
+  else if(s===2)x.due=addDays(d,x.k+1);
+  else{
+    x.k++;const gap=x.k+1;
+    if(gap>=mergeGap()){delete S.nw[p];const g=S.pg[p]||{n:0};S.pg[p]=Object.assign({},g,{last:d,ivl:Math.max(g.ivl||1,gap),str:Math.max(g.str||2,2)})}
+    else x.due=addDays(d,gap);
+  }
+}
+/* auto: a new page merges once its gap reaches the length of one full old cycle (in days) */
+function mergeGap(){
+  if(S.set.merge>0)return S.set.merge;
+  const mp=memPages(),inNew=new Set(Object.keys(S.nw||{}).map(Number));
+  const pool=mp.filter(p=>!inNew.has(p)).length;
+  return Math.max(4,Math.ceil(pool/Math.max(1,S.set.old)));
+}
+function oldAdvance(P){
+  if(P.oldB&&P.oldB.length&&P.old.every(p=>P.done.pages['o'+p]))S.oldPtr=P.oldB.at(-1);
+}
+function plan(){
+  const d=today();
+  if(S.days[d]&&S.days[d].v<8){const od=S.days[d].done;delete S.days[d];S.days[d]=genPlan(d);S.days[d].done=od}
+  if(!S.days[d]){S.days[d]=genPlan(d);for(const k of Object.keys(S.days))if(diffDays(d,k)>30)delete S.days[k];save()}
+  const P=S.days[d];
+  if(P.new&&!P.done.new&&P.done.sess>=S.set.sess&&P.done.sess>0){finalizeNew(P);save()}
+  return P;
+}
+function finalizeNew(P){
+  const f=P.new[0],l=P.new.at(-1),d=TD();
+  setRange(f,l,1);S.log.push({d,f,t:l});
+  S.ptr=l+1<N?l+1:0;P.done.new=true;hist(d).n+=sumL(P.new);
+  S.nw=S.nw||{};
+  new Set(P.new.map(i=>A[i].pg)).forEach(pg=>{if(!S.pg[pg])S.pg[pg]={last:d,ivl:1,str:2,n:0};const du=addDays(d,2);if(!S.nw[pg])S.nw[pg]={k:0,due:du};else if(S.nw[pg].due>du)S.nw[pg].due=du});
+}
+function hist(d){return S.hist[d]||(S.hist[d]={n:0,r:0})}
+function streak(){let n=0,d=today();if(!S.hist[d])d=addDays(d,-1);while(S.hist[d]&&(S.hist[d].n||S.hist[d].r)){n++;d=addDays(d,-1)}return n}
+
+/* ============ insights ============ */
+function insights(){
+  const out=[],mp=memPages(),tw=sumW(mp),q=S.set;
+  if(tw<1)return[{t:'ابدأ بتحديد محفوظاتك من تبويب «المصحف» ليبني البرنامج خطة المراجعة.'}];
+  const cycle=Math.ceil(Math.max(tw-q.recent,0)/Math.max(q.old,1));
+  const lastDays=[...Array(7)].map((_,k)=>S.hist[addDays(today(),-k-1)]);
+  const missed=lastDays.slice(0,3).filter(x=>!x||(!x.n&&!x.r)).length;
+  if(missed>=2&&Object.keys(S.hist).length>3)out.push({w:1,t:'فاتتك أيام قريبة. اليوم ابدأ بالمراجعة، وخفّف الحفظ الجديد إلى أسطر أقل حتى تستقر.',act:'lines3',b:'اجعل الحفظ ٣ أسطر'});
+  if(cycle>45)out.push({w:1,t:`دورة مراجعتك الكاملة تحتاج ${ar(cycle)} يومًا، وهذا طويل. أوقف الحفظ الجديد أيامًا أو زد صفحات القديم.`,act:'old15',b:'ارفع القديم إلى ١٥ صفحة'});
+  else if(cycle>0)out.push({t:`ستمرّ على كل محفوظك القديم كل ${ar(cycle)} يومًا تقريبًا.`});
+  const rated=Object.values(S.pg).filter(g=>g.last&&diffDays(today(),g.last)<=10);
+  if(rated.length>=6){const weak=rated.filter(g=>g.str===1).length/rated.length;
+    if(weak>.3)out.push({w:1,t:'أكثر من ثلث صفحاتك الأخيرة ضعيفة. قلّل الحفظ الجديد وثبّت ما سبق قبل الزيادة.',act:'lines3',b:'اجعل الحفظ ٣ أسطر'});
+    else if(weak<.08&&q.lines<8)out.push({t:'مراجعتك قوية. يمكنك زيادة الحفظ الجديد قليلًا إن رغبت.',act:'lines+',b:'زد سطرًا'})}
+  const wk=weakList(50).length;if(wk>=3)out.push({t:`لديك ${ar(wk)} آيات متعثرة، وستظهر خمس منها في مهمة «نقاط الضعف» كل يوم.`});
+  return out.slice(0,3);
+}
+
+/* ============ forecast: what the next days look like (simulated on a copy) ============ */
+function forecast(n){
+  plan();const sS=S,sM=mem,out=[];
+  try{
+    S=JSON.parse(JSON.stringify(S));mem=Uint8Array.from(mem);
+    for(let k=0;k<n;k++){
+      const d=addDays(today(),k);SIMD=d;
+      const P=(k===0&&sS.days[d])?JSON.parse(JSON.stringify(sS.days[d])):genPlan(d);
+      out.push({d,today:k===0,new:P.new?[P.new[0],P.new.at(-1)]:null,lines:P.new?sumL(P.new):0,recent:P.recent.slice(),old:P.old.slice(),juz:false});
+      if(P.new&&!P.done.new){P.done.sess=S.set.sess;finalizeNew(P)}
+      P.recent.concat(P.old).forEach(p=>rate(p,2,d));
+      P.recent.forEach(p=>advanceNew(p,3,d));
+      if(P.oldB&&P.oldB.length)S.oldPtr=P.oldB.at(-1);
+    }
+  }finally{S=sS;mem=sM;SIMD=null}
+  return out;
+}
+function pageRanges(a){
+  a=[...new Set(a)].sort((x,y)=>x-y);const o=[];let s=null,p=null;
+  a.forEach(x=>{if(s===null){s=p=x}else if(x===p+1)p=x;else{o.push([s,p]);s=p=x}});if(s!==null)o.push([s,p]);
+  return o.map(([x,y])=>x===y?ar(x):ar(x)+'–'+ar(y)).join('، ');
+}
+
+/* ============ mushaf page view ============ */
+const wordTok=g=>A[GA[g]].w[GW[g]];
+const letterLen=t=>String(t).replace(MARKRE,'').replace(/\s/g,'').length;
+let PV=null;
+function wordSpan(g,st){
+  const i=GA[g],k=GW[g],tok=A[i].w[k],last=k===A[i].n-1;
+  const cls='mw'+(st&&st.c?' '+st.c:'');
+  const inner=st&&st.h!=null?st.h:esc(tok);
+  return`<span class="${cls}" data-g="${g}" data-i="${i}"${st&&st.a?` data-act="${st.a}"`:''}>${inner}${last?`<i class="mk">${ar(A[i].a)}</i>`:''}</span>`;
+}
+function pageHtml(p,o){
+  o=o||{};const L=D.pg[p]||[];
+  const sizes=L.map(ln=>{if(ln[0]!==0)return 0;let s=0;for(let g=ln[1];g<ln[2];g++)s+=letterLen(wordTok(g));return s});
+  const mx=Math.max(1,...sizes);
+  const jz=D.j.filter(x=>x<=p).length,sn=[...new Set(pageAy[p].map(x=>A[x[0]].s))].map(s=>'سورة '+sName(s)).join(' · ');
+  const right=p%2===1,pb=`<span class="pb">صفحة ${ar(p)} · ${right?'يمين':'يسار'}</span>`,jb=`<span>الجزء ${ar(jz)}</span>`,sb=`<span class="sn">${esc(sn)}</span>`;
+  let h=`<div class="mp${o.pickable?' pickable':''}" data-p="${p}"><div class="ph ${right?'r':'l'}">${right?pb+sb+jb:jb+sb+pb}</div>`;
+  L.forEach((ln,li)=>{
+    if(ln[0]===1)h+=`<div class="ln hd">سورة ${esc(sName(ln[1]))}</div>`;
+    else if(ln[0]===2)h+=`<div class="ln bs">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>`;
+    else{
+      h+=`<div class="ln${sizes[li]<mx*.6?' sh':''}" data-li="${li}"${o.pickable?' data-act="pickline"':''}>`;
+      for(let g=ln[1];g<ln[2];g++)h+=wordSpan(g,o.st?o.st(g,GA[g],GW[g]):null);
+      h+='</div>';
+    }
+  });
+  return h+'</div>';
+}
+function fit(root){
+  (root||document).querySelectorAll('.mp').forEach(mp=>{
+    let fs=+mp.dataset.fs||26;mp.style.fontSize=fs+'px';
+    for(let it=0;it<16;it++){
+      let over=false;
+      mp.querySelectorAll('.ln:not(.hd):not(.bs)').forEach(l=>{if(l.scrollWidth>l.clientWidth+1)over=true});
+      if(!over)break;fs*=.94;mp.style.fontSize=fs+'px';
+    }
+    mp.dataset.fs=fs;
+  });
+}
+function mountPage(p,o){
+  PV={p,o};const el=$('#pv');if(!el)return;
+  el.innerHTML=pageHtml(p,o);fit(el);
+}
+function refreshWord(g){
+  if(!PV||PV.p!==GP[g])return;
+  const el=document.querySelector('#pv .mw[data-g="'+g+'"]');
+  if(el){el.outerHTML=wordSpan(g,PV.o.st(g,GA[g],GW[g]));const ln=document.querySelector('#pv .mw[data-g="'+g+'"]');
+    const l=ln&&ln.closest('.ln');if(l&&l.scrollWidth>l.clientWidth+1)fit($('#pv'))}
+}
+function showPageFor(g){if(!PV)return;const p=GP[g];if(p!==PV.p)mountPage(p,PV.o)}
+function scrollToWord(g){
+  const el=document.querySelector('#pv .mw[data-g="'+g+'"]');if(!el)return;
+  const v=window.visualViewport,vh=v?v.height:innerHeight,top=v?v.offsetTop:0,r=el.getBoundingClientRect();
+  if(r.bottom>top+vh-150||r.top<top+90){const sc=document.getElementById('ovroot')||document.scrollingElement;sc.scrollBy({top:r.top-(top+vh*.3),behavior:'smooth'})}
+}
+function kbUpdate(){const v=window.visualViewport;if(!v)return;document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-v.height-v.offsetTop)+'px')}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbUpdate);visualViewport.addEventListener('scroll',kbUpdate)}
+function firstGlyph(tok){const m=tok.match(/^[^ؐ-ًؚ-ٰٟۖ-ۭ\s][ؐ-ًؚ-ٰٟۖ-ۭ]*/);return m?m[0]:tok.slice(0,1)}
+function hiddenSet(gs,level,seed){
+  let s=seed*9301+49297;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
+  const a=shuffle(gs,r);return new Set(a.slice(0,Math.round(gs.length*level/100)));
+}
+function chunkGids(items){const o=[];items.forEach(i=>{for(let k=0;k<A[i].n;k++)o.push(A[i].g0+k)});return o}
+function pagesOf(items){const s=[];chunkGids(items).forEach(g=>{if(!s.includes(GP[g]))s.push(GP[g])});return s}
+
+/* ============ typing engine: words appear inside the page ============ */
+let TY=null;
+function tokensOf(items){
+  const out=[];
+  items.forEach(i=>A[i].w.forEach((tok,k)=>{const parts=tok.split(' ').filter(x=>sk(x));parts.forEach(part=>out.push({t:part,g:A[i].g0+k,a:i}))}));
+  return out;
+}
+function tyInit(cfg){
+  TY=Object.assign({k:0,typed:[],res:[],tries:0,errs:0,hints:0,hint:false,done:false,final:null,gset:new Set(),byG:{},chunk:null},cfg);
+  TY.E.forEach((e,ix)=>{TY.gset.add(e.g);(TY.byG[e.g]=TY.byG[e.g]||[]).push(ix)});
+  TY.style=tyStyle;
+  return TY;
+}
+function tyStyle(g,i,k){
+  if(!TY.gset.has(g))return{c:TY.chunk&&!TY.chunk.has(i)?'dim':''};
+  const ix=TY.byG[g],tok=A[i].w[k];
+  if(TY.final){
+    const rs=ix.map(x=>TY.final.res[x]);
+    const c=rs.includes('wrong')||rs.includes('valid')||rs.includes('swap')?'bad':rs.includes('miss')?'miss':rs.includes('typo')?'typo':'ok';
+    return{c,h:esc(tok)};
+  }
+  const typed=ix.filter(x=>TY.typed[x]!==undefined);
+  if(!typed.length){
+    if(ix.includes(TY.k)){
+      if(TY.hint)return{c:'cur fl',h:'<b>'+esc(firstGlyph(tok))+'</b>'+esc(tok.slice(firstGlyph(tok).length))};
+      return{c:'cur'};
+    }
+    return{c:'hid'};
+  }
+  if(TY.mode==='learn'){const rs=ix.map(x=>TY.res[x]||'');return{c:rs.includes('miss')?'miss':rs.includes('typo')?'typo':'ok',h:esc(tok)}}
+  return{c:'ty',h:esc(typed.map(x=>TY.typed[x]).join(' '))};
+}
+function tyGo(){ /* focus the current slot: show its page, scroll */
+  const e=TY.E[TY.k];if(!e)return;
+  showPageFor(e.g);refreshWord(e.g);scrollToWord(e.g);
+}
+function tyStatus(){
+  const el=$('#tystat');if(!el)return;
+  el.textContent=TY.mode==='learn'?`${ar(Math.min(TY.k+1,TY.E.length))} من ${ar(TY.E.length)} · أخطاء ${ar(TY.errs)}`:`كتبتَ ${ar(TY.typed.length)} كلمة من ${ar(TY.E.length)}`;
+}
+function tySubmit(w){
+  if(!TY||TY.done||!w)return;
+  const prev=TY.E[TY.k];
+  if(TY.mode==='learn'){
+    const e=TY.E[TY.k];if(!e)return;
+    const c=cls(w,e.t);
+    if(c==='ok'||c==='typo'){TY.typed[TY.k]=w;TY.res[TY.k]=c;TY.tries=0;TY.hint=false;TY.k++;refreshWord(e.g);}
+    else{TY.tries++;TY.errs++;const inp=$('#wi');if(inp){inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake')}
+      if(TY.tries>=2){TY.typed[TY.k]=e.t;TY.res[TY.k]='miss';TY.tries=0;TY.hint=false;TY.k++;refreshWord(e.g)}
+      else{TY.hint=true;refreshWord(e.g)}}
+    if(TY.k>=TY.E.length){tyEnd();return}
+    tyGo();
+  }else{
+    if(TY.typed.length>=TY.E.length+6)return;
+    TY.typed[TY.typed.length]=w;
+    const nk=TY.typed.length;
+    if(prev)refreshWord(prev.g);
+    TY.k=nk;
+    if(nk>=TY.E.length){tyFinish();return}
+    tyGo();
+  }
+  tyStatus();
+}
+function tySkip(){if(!TY||TY.done)return;if(TY.mode==='learn'){const e=TY.E[TY.k];if(!e)return;TY.typed[TY.k]=e.t;TY.res[TY.k]='miss';TY.errs++;TY.hint=false;TY.k++;refreshWord(e.g);if(TY.k>=TY.E.length){tyEnd();return}tyGo();tyStatus()}else tySubmit('—')}
+function tyBack(){
+  if(!TY||TY.done||TY.mode!=='test'||!TY.typed.length)return;
+  const e=TY.E[TY.typed.length-1];TY.typed.pop();TY.k=TY.typed.length;if(e)refreshWord(e.g);
+  const el=$('#wi');if(el)el.focus();tyGo();tyStatus();
+}
+function tyHint(){if(TY&&TY.mode==='learn'&&!TY.done){TY.hint=true;TY.hints++;refreshWord(TY.E[TY.k].g)}}
+/* aligned comparison of typed words against the expected ones */
+function alignWords(E,U){
+  const n=E.length,m=U.length,INF=1e9;
+  const cm=Array.from({length:n},()=>new Array(m));
+  const c=(i,j)=>cm[i][j]||(cm[i][j]=cls(U[j],E[i].t));
+  const okc=x=>x==='ok'||x==='typo';
+  const dp=Array.from({length:n+1},()=>new Array(m+1).fill(INF)),bk=Array.from({length:n+1},()=>new Array(m+1).fill(null));
+  dp[0][0]=0;
+  const put=(i,j,v,b)=>{if(v<dp[i][j]){dp[i][j]=v;bk[i][j]=b}};
+  for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+    const v=dp[i][j];if(v>=INF)continue;
+    if(i<n&&j<m)put(i+1,j+1,v+(okc(c(i,j))?0:1),['m',i,j]);
+    if(i<n)put(i+1,j,v+1,['d',i,j]);
+    if(j<m)put(i,j+1,v+1,['i',i,j]);
+    if(i+1<n&&j+1<m&&okc(c(i,j+1))&&okc(c(i+1,j))&&!(okc(c(i,j))&&okc(c(i+1,j+1))))put(i+2,j+2,v+1,['s',i,j]);
+    if(i+1<n&&j<m&&sk(U[j])===sk(E[i].t+E[i+1].t))put(i+2,j+1,v,['g',i,j]);
+    if(i<n&&j+1<m&&sk(U[j]+U[j+1])===sk(E[i].t))put(i+1,j+2,v,['h',i,j]);
+  }
+  const res=new Array(n),extra=[];let i=n,j=m;
+  while(i>0||j>0){
+    const b=bk[i][j];if(!b)break;const [op,pi,pj]=b;
+    if(op==='m'){const cc=c(pi,pj);res[pi]={r:cc,u:U[pj]}}
+    else if(op==='d')res[pi]={r:'miss',u:''};
+    else if(op==='i')extra.unshift(U[pj]);
+    else if(op==='s'){res[pi]={r:'swap',u:U[pj]};res[pi+1]={r:'swap',u:U[pj+1]}}
+    else if(op==='g'){res[pi]={r:'ok',u:U[pj]};res[pi+1]={r:'ok',u:''}}
+    else if(op==='h'){res[pi]={r:'ok',u:U[pj]+' '+U[pj+1]}}
+    i=pi;j=pj;
+  }
+  return{res:res.map(x=>x||{r:'miss',u:''}),extra};
+}
+function summarize(E,res,extra){
+  const per={};let errs=0,typos=0;
+  res.forEach((r,k)=>{const a=E[k].a;per[a]=per[a]||0;if(r.r==='typo')typos++;else if(r.r!=='ok'){errs++;per[a]++}});
+  errs+=extra.length;
+  return{errs,typos,extra:extra.length,total:E.length,per};
+}
+function tyFinish(){ /* test mode: compare everything at the end, colour the page */
+  TY.done=true;
+  const U=TY.typed.filter(x=>x!==undefined);
+  const {res,extra}=alignWords(TY.E,U);
+  TY.final={res:res.map(r=>r.r),det:res,extra};
+  const sm=summarize(TY.E,res,extra);
+  Object.entries(sm.per).forEach(([a,c])=>{if(c>0)addErr(+a,0,1);else addErr(+a,1,0)});save();
+  TY.sum=sm;
+  mountPage(PV.p,PV.o);
+  if(TY.onDone)TY.onDone(sm);
+}
+function tyEnd(){ /* learn mode finished */
+  TY.done=true;
+  const res=TY.E.map((e,k)=>({r:TY.res[k]||'miss',u:TY.typed[k]||''}));
+  TY.final=null;
+  const sm=summarize(TY.E,res,[]);
+  sm.errs=TY.errs;
+  const per={};TY.E.forEach((e,k)=>{per[e.a]=per[e.a]||0;if(TY.res[k]==='miss')per[e.a]++});
+  Object.entries(per).forEach(([a,c])=>{if(c>0)addErr(+a,0,1);else addErr(+a,1,0)});save();
+  TY.sum=sm;
+  if(TY.onDone)TY.onDone(sm);
+}
+/* a readable list of the mistakes, with the likely confusion */
+function mistakesHtml(E,det,extra){
+  const rows=[];
+  det.forEach((r,k)=>{
+    if(r.r==='ok')return;
+    const e=E[k],lbl={wrong:'كلمة خاطئة',valid:'كلمة قرآنية أخرى',miss:'نسيتَها',swap:'تبديل ترتيب',typo:'خطأ طباعي (مقبول)'}[r.r];
+    let note='';
+    if(r.r==='valid'){const sims=MUT[e.a]||[];for(const [j] of sims){if(A[j].w.some(w=>w.split(' ').some(x=>sk(x)===sk(r.u)))){note=` · التباس بآية ${esc(label(j))}`;break}}}
+    rows.push(`<div class="it"><span class="pill ${r.r==='typo'?'warn':'bad'}">${lbl}</span><span>${r.u&&r.u!=='—'?`<s>${esc(r.u)}</s> → `:''}<b class="qt">${esc(e.t)}</b> <span class="muted small">${esc(label(e.a))}${note}</span></span></div>`);
+  });
+  if(extra.length)rows.push(`<div class="it"><span class="pill warn">زيادة</span><span>${extra.map(esc).join('، ')}</span></div>`);
+  return rows.length?`<div class="rl">${rows.join('')}</div>`:'';
+}
+document.addEventListener('input',e=>{
+  if(e.target.id!=='wi')return;
+  const v=e.target.value;
+  if(/[\s\n]/.test(v)){const parts=v.split(/\s+/);const rest=parts.pop();e.target.value=rest;parts.filter(Boolean).forEach(tySubmit)}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.id!=='wi')return;
+  if(e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();if(v){e.target.value='';tySubmit(v)}}
+  else if(e.key==='Backspace'&&!e.target.value)tyBack();
+});
+document.addEventListener('beforeinput',e=>{if(e.target.id==='wi'&&e.inputType==='deleteContentBackward'&&!e.target.value)tyBack()});
+
+/* ============ UI shell ============ */
+const ui={tab:'today',ov:null,sheet:null,add:{type:'surah',s:1,j:30,pf:1,pt:1,af:1,at:1}};
+const root=$('#app');
+const icons={today:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',mem:'<svg viewBox="0 0 24 24"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 8h5"/></svg>',stat:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',set:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>'};
+const head=(t,sub)=>`<div class="head"><button class="x" data-act="closeOv" aria-label="إغلاق">×</button><div class="grow"><h2 style="margin:0">${t}</h2><div class="small muted">${sub||''}</div></div></div>`;
+function render(){
+  let body='';
+  const empty=!S.onb&&!mem.some(x=>x);
+  if(empty)body=viewOnb();
+  else body=({today:viewToday,mem:viewMem,stat:viewStat,set:viewSet})[ui.tab]();
+  const nav=empty?'':`<div class="nav"><div>${[['today','اليوم'],['mem','المصحف'],['stat','الجدول'],['set','الإعدادات']].map(([k,n])=>`<button data-act="tab" data-v="${k}" class="${ui.tab===k?'on':''}">${icons[k]}${n}</button>`).join('')}</div></div>`;
+  root.innerHTML=body+nav;
+  const ovEl=document.getElementById('ovroot');if(ovEl)ovEl.remove();
+  if(ui.ov){const d=document.createElement('div');d.id='ovroot';d.className='ov';d.innerHTML='<div class="in">'+(ui.ov==='sess'?viewSess():ui.ov==='rec'?viewRec():ui.ov==='free'?viewFree():ui.ov==='wr'?viewWr():viewQuiz())+'</div>';document.body.appendChild(d)}
+  const shEl=document.getElementById('shroot');if(shEl)shEl.remove();
+  if(ui.sheet){const d=document.createElement('div');d.id='shroot';d.className='sheet';d.innerHTML='<div>'+viewSheet()+'</div>';document.body.appendChild(d)}
+  afterRender();
+}
+function afterRender(){
+  if(ui.ov==='sess')mountStep();
+  else if(ui.ov==='quiz')mountQ();
+  else if(ui.ov==='free')mountFree();
+  else if(ui.ov==='wr')mountWr();
+  else if(ui.sheet&&ui.sheet.t==='page')mountPage(ui.sheet.p,sheetOpts(ui.sheet.p));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fit());
+}
+function keepScroll(fn){const o=document.getElementById('ovroot'),y=o?o.scrollTop:0,w=scrollY;fn();const n=document.getElementById('ovroot');if(n)n.scrollTop=y;else scrollTo(0,w)}
+const rr=()=>keepScroll(render);
+function closeOv(){ui.ov=null;X=null;Q=null;R=null;C=null;FR=null;WR=null;TY=null;PV=null;render()}
+
+/* ============ home: onboarding, today ============ */
+function viewOnb(){return`<div class="stack" style="padding-top:20px">
+<h1>مُحفِّظ مصحف المدينة</h1>
+<p class="muted">تحفظ وتراجع داخل صفحة المصحف نفسها، فيثبت شكل الصفحة في ذهنك. يبني لك البرنامج كل يوم خطة: حفظ جديد على جلسات، ومراجعة القريب، ومراجعة القديم.</p>
+<div class="card stack"><h2>ما محفوظك الآن؟</h2>
+<button class="btn primary" data-act="preset">استخدم محفوظاتي: البقرة، عشر صفحات من آل عمران، جزء عمّ، والحفظ الآن من الإسراء</button>
+<button class="btn" data-act="onbManual">أحدد محفوظاتي بنفسي</button>
+<button class="btn ghost" data-act="onbEmpty">أبدأ من الصفر</button>
+<p class="small muted">يمكنك تعديل المحفوظات والإعدادات لاحقًا.</p></div></div>`}
+function taskBox(key,title,sub,done,btn,extra=''){
+  return`<div class="card task"><div class="top"><div class="dot ${done?'done':''}">${done?'✓':''}</div><div class="grow"><h3>${title}</h3><div class="small muted">${sub}</div></div>${btn||''}</div>${extra}</div>`}
+function pagesRow(list,done,act,mark){return`<div class="pages">${list.map(p=>`<button class="pg ${done[p]?'done':''}" data-act="${act}" data-p="${p}">${ar(p)}${mark&&mark.has(p)?' ↻':''}</button>`).join('')}</div>`}
+function nextStep(P){
+  const T=S.set.sess,ts=timesArr(),sess=P.done.sess;
+  if(P.yest.length&&!P.done.yest)return{t:'ثبّت ما حفظته أمس أولًا',act:'startYest',b:'ابدأ'};
+  if(P.new&&!P.done.new&&nowMin()>=tmin(ts[sess])&&gapOk(P))return{t:`حان وقت جلسة الحفظ ${ar(sess+1)} من ${ar(T)}`,act:'startNew',b:'ابدأ الجلسة'};
+  const r=P.recent.find(p=>!P.done.pages['r'+p]);if(r)return{t:`راجع الصفحة ${ar(r)} من القريب`,act:'openR',p:r,b:'راجع'};
+  const o=P.old.find(p=>!P.done.pages['o'+p]);if(o)return{t:`راجع الصفحة ${ar(o)} من القديم`,act:'openO',p:o,b:'راجع'};
+  if(P.weak.length&&!P.done.weak)return{t:'ثبّت الآيات التي تعثرت فيها',act:'startWeak',b:'ابدأ'};
+  if(P.new&&!P.done.new)return{t:`جلستك القادمة للحفظ الساعة <bdi>${ar(ts[sess])}</bdi>`,sub:'أنهيت مراجعاتك. استرح حتى موعد الجلسة، فتباعد الجلسات يقوّي الحفظ.'};
+  return{t:'أتممت يومك. بارك الله فيك.',sub:'عُد غدًا بإذن الله.'};
+}
+function viewToday(){
+  const P=plan(),d=new Date(),T=S.set.sess,ts=timesArr();
+  const dateTxt=d.toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
+  const newDone=P.done.new,tasks=[];
+  if(P.new)tasks.push(newDone);
+  if(P.yest.length)tasks.push(P.done.yest);
+  P.recent.forEach(p=>tasks.push(!!P.done.pages['r'+p]));P.old.forEach(p=>tasks.push(!!P.done.pages['o'+p]));
+  if(P.weak.length)tasks.push(P.done.weak);
+  const dn=tasks.filter(Boolean).length,pct=tasks.length?Math.round(dn/tasks.length*100):0;
+  const adv=insights().map(a=>`<div class="advice ${a.w?'warn':''}"><div class="small">${a.t}</div>${a.act?`<button class="btn sm" style="margin-top:6px" data-act="advice" data-v="${a.act}">${a.b}</button>`:''}</div>`).join('');
+  const dnR=Object.fromEntries(Object.entries(P.done.pages).filter(([k])=>k[0]==='r').map(([k,v])=>[k.slice(1),v]));
+  const dnO=Object.fromEntries(Object.entries(P.done.pages).filter(([k])=>k[0]==='o').map(([k,v])=>[k.slice(1),v]));
+  const ns=nextStep(P),bset=new Set(P.boost||[]);
+  let h=`<div class="stack"><div class="row between"><div><h1>اليوم</h1><div class="muted small">${dateTxt}</div></div>
+  <div style="text-align:end"><span class="pill ${streak()?'good':''}">تتابع ${ar(streak())} يوم</span></div></div>
+  <div class="card stack hero"><div class="small muted">الخطوة التالية</div><h2 style="margin:0">${ns.t}</h2>${ns.sub?`<div class="small muted">${ns.sub}</div>`:''}${ns.act?`<button class="btn primary" data-act="${ns.act}" ${ns.p?`data-p="${ns.p}"`:''}>${ns.b}</button>`:''}</div>
+  <div class="card"><div class="row between small"><span>تقدم اليوم</span><span>${ar(dn)} من ${ar(tasks.length)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>${adv}`;
+  if(P.new){
+    const dots=`<div class="row wrap" style="gap:6px">${ts.map((t,k)=>`<span class="pill ${k<P.done.sess?'good':'warn'}" style="${k<P.done.sess?'':k===P.done.sess?'':'opacity:.7'}">${k<P.done.sess?'✓ ':''}<bdi>${ar(k+1)}</bdi> · <bdi>${ar(t)}</bdi></span>`).join('')}</div>`;
+    h+=taskBox('new','حفظ جديد',`${rangeLabel(P.new[0],P.new.at(-1))} · نحو ${fmt(sumL(P.new))} سطر · صفحة ${ar(A[P.new[0]].pg)}`,newDone,
+      `<button class="btn ${newDone?'':'primary'}" data-act="startNew">${newDone?'عرض':'جلسة'}</button>`,
+      `<div class="small muted">جلسات اليوم ${ar(P.done.sess)} من ${ar(T)}. كل جلسة تنتهي باختبارات تتأكد من حفظك.</div>${dots}`+
+      (newDone?'':`<div class="row wrap"><button class="btn sm ghost" data-act="finishAll" data-v="new">أنهِ كل جلسات الحفظ</button><button class="btn sm ghost" data-act="moveSheet">غيّر موضع الحفظ</button><button class="btn sm ghost" data-act="chunkMore">زد آية</button><button class="btn sm ghost" data-act="chunkLess">أنقص آية</button></div>`));
+  }else h+=taskBox('new','حفظ جديد','لا يوجد ما تحفظه. اختر موضعًا آخر.',false,'',`<button class="btn sm" data-act="moveSheet">اختر موضع الحفظ</button>`);
+  if(P.yest.length)h+=taskBox('yest','تثبيت ما حفظته أمس',`${rangeLabel(P.yest[0],P.yest.at(-1))}. اختبار قصير قبل غيره`,P.done.yest,`<button class="btn" data-act="startYest">${P.done.yest?'عرض':'ابدأ'}</button>`,P.done.yest?'':'<button class="btn sm ghost" data-act="finishAll" data-v="yest">أنهِ الكل</button>');
+  if(P.recent.length)h+=taskBox('recent',`مراجعة الجديد · ${ar(P.recent.length)} صفحات`,`صفحات ${pageRanges(P.recent)}. جاء موعدها: الفاصل بين مراجعاتها يتسع يومًا بعد يوم حتى تنتقل إلى القديم`,P.recent.every(p=>P.done.pages['r'+p]),P.recent.every(p=>P.done.pages['r'+p])?'':'<button class="btn primary" data-act="startChain" data-v="r">ابدأ</button>',pagesRow(P.recent,dnR,'openR')+(P.recent.every(p=>P.done.pages['r'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="recent">أنهِ كل صفحات القريب</button>'));
+  if(P.old.length)h+=taskBox('old',`مراجعة القديم · ${ar(P.old.length)} صفحات`,`صفحات ${pageRanges(P.old)}. `+(bset.size?`↻ فيها صفحات ضعيفة سابقة تعود لتقوى (${ar(bset.size)})`:'القسم الأولى بالمراجعة وفق ضعفه وبعد عهده'),P.old.every(p=>P.done.pages['o'+p]),P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn primary" data-act="startChain" data-v="o">ابدأ</button>',pagesRow(P.old,dnO,'openO',bset)+(P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="old">أنهِ كل صفحات القديم</button>'));
+  if(P.weak.length)h+=taskBox('weak','نقاط الضعف',`${ar(P.weak.length)} آيات تعثّرت فيها كثيرًا`,P.done.weak,`<button class="btn" data-act="startWeak">${P.done.weak?'عرض':'ابدأ'}</button>`,P.done.weak?'':'<button class="btn sm ghost" data-act="finishAll" data-v="weak">أنهِ الكل</button>');
+  h+=`<button class="btn ghost small" data-act="startFree">قراءة بالإخفاء</button><button class="btn ghost small" data-act="replan">إعادة بناء خطة اليوم</button></div>`;
+  return h;
+}
+
+function viewSchedule(){
+  const f=forecast(7);
+  const rows=f.map(x=>{
+    const dn=new Date(x.d+'T12:00:00').toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'numeric'});
+    const l=[];
+    l.push(x.new?`<div>حفظ: ${rangeLabel(x.new[0],x.new[1])} · نحو ${fmt(x.lines)} سطر</div>`:'<div>حفظ: لا جديد</div>');
+    if(x.recent.length)l.push(`<div>القريب: صفحات ${pageRanges(x.recent)}</div>`);
+    if(x.old.length)l.push(`<div>القديم: صفحات ${pageRanges(x.old)}</div>`);
+    return`<tr><td>${dn}${x.today?'<br><span class="pill">اليوم</span>':''}</td><td>${l.join('')}</td></tr>`}).join('');
+  return`<div class="card"><h2>جدول الأيام السبعة القادمة</h2><table class="sch">${rows}</table><div class="small muted" style="margin-top:6px">تقديري: يفترض أنك تُتم كل يوم، ويتغير القديم بحسب أدائك.</div></div>`;
+}
+/* ============ mushaf tab, stats, settings ============ */
+function viewMem(){
+  const a=ui.add,mp=memPages();
+  const surahOpts=D.s.map((s,k)=>`<option value="${k+1}" ${a.s===k+1?'selected':''}>${ar(k+1)}. ${s[0]}</option>`).join('');
+  const juzOpts=D.j.map((p,k)=>`<option value="${k+1}" ${a.j===k+1?'selected':''}>الجزء ${ar(k+1)}</option>`).join('');
+  const ayOpts=(s,sel)=>Array.from({length:D.s[s-1][1]},(_,k)=>`<option value="${k+1}" ${sel===k+1?'selected':''}>${ar(k+1)}</option>`).join('');
+  let form='';
+  if(a.type==='surah')form=`<label>السورة<select data-bind="add.s">${surahOpts}</select></label>`;
+  if(a.type==='juz')form=`<label>الجزء<select data-bind="add.j">${juzOpts}</select></label>`;
+  if(a.type==='page')form=`<div class="row"><label class="grow">من صفحة<input type="number" min="1" max="604" value="${a.pf}" data-bind="add.pf"></label><label class="grow">إلى صفحة<input type="number" min="1" max="604" value="${a.pt}" data-bind="add.pt"></label></div>`;
+  if(a.type==='ayah')form=`<label>السورة<select data-bind="add.s">${surahOpts}</select></label><div class="row"><label class="grow">من آية<select data-bind="add.af">${ayOpts(a.s,a.af)}</select></label><label class="grow">إلى آية<select data-bind="add.at">${ayOpts(a.s,a.at)}</select></label></div>`;
+  const cells=[];for(let p=1;p<=604;p++){const w=pageW(p),s=strength(p);cells.push(`<button class="cell ${w<.15?'':s?'s'+s:'m'} ${w>=.15&&w<.95?'part':''}" data-act="pageSheet" data-p="${p}">${ar(p)}</button>`)}
+  return`<div class="stack"><h1>المصحف</h1>
+  <div class="card stack"><h2>إضافة أو حذف محفوظ</h2>
+  <div class="seg">${[['surah','سورة'],['juz','جزء'],['page','صفحات'],['ayah','آيات']].map(([k,n])=>`<button data-act="addType" data-v="${k}" class="${a.type===k?'on':''}">${n}</button>`).join('')}</div>
+  ${form}<div class="row"><button class="btn primary grow" data-act="addMem" data-v="1">أضِف إلى محفوظاتي</button><button class="btn grow" data-act="addMem" data-v="0">احذف من محفوظاتي</button></div></div>
+  <div class="card stack"><h2>قراءة بالإخفاء</h2><div class="small muted">تُخفى آيات محفوظك. تقرأ من ذاكرتك ثم تُظهر الآية لتتأكد، وتختار «حفظتُها» أو «نسيتُها». يضيف ذلك قوة أو ضعفًا لحفظك دون أن يغيّر خطة اليوم.</div><div class="row"><label class="grow">الصفحة<input type="number" min="1" max="604" value="${ui.frp||S.lr||curPage()}" data-bind="ui.frp"></label><button class="btn primary" data-act="startFree">ابدأ</button></div></div>
+  <div class="card"><div class="row between"><h2>خريطة الصفحات</h2><span class="small muted">${ar(mp.length)} صفحة</span></div>
+  <div class="row wrap small muted" style="margin-bottom:8px"><span class="pill">محفوظ</span><span class="pill bad">ضعيف</span><span class="pill warn">متوسط</span><span class="pill good">قوي</span><span>المنقّط جزئي. اضغط صفحة لتراها.</span></div>
+  <div class="grid">${cells.join('')}</div></div></div>`;
+}
+function viewStat(){
+  const mp=memPages(),tw=sumW(mp);let ay=0;for(let i=0;i<N;i++)if(mem[i])ay++;
+  const surahsFull=D.s.filter((s,k)=>{const f=sFirst(k+1);for(let i=f;i<f+s[1];i++)if(!mem[i])return false;return true}).length;
+  const juz=D.j.map((p,k)=>{const e=k<29?D.j[k+1]-1:604;let w=0,t=0;for(let q=p;q<=e;q++){w+=pageW(q);t++}return w/t});
+  const days=[...Array(14)].map((_,k)=>{const d=addDays(today(),k-13),h=S.hist[d];return{d,v:h?h.n*0.5+h.r:0}});
+  const mx=Math.max(1,...days.map(x=>x.v));
+  const remL=A.reduce((q,x,i)=>q+(mem[i]?0:x.l),0),per=S.set.lines;
+  const rd=Math.ceil(remL/per),fin=addDays(today(),rd);
+  const sc=[0,0,0,0];mp.forEach(p=>sc[strength(p)]++);
+  const cycle=Math.ceil(Math.max(tw-S.set.recent,0)/Math.max(S.set.old,1));
+  return`<div class="stack"><h1>الجدول والتقدم</h1>${viewSchedule()}
+  <div class="card row between wrap"><div><div class="small muted">الصفحات المحفوظة</div><h1>${fmt(tw)} <span class="small muted">من ٦٠٤</span></h1></div>
+  <div><div class="small muted">الآيات</div><h2>${ar(ay)} من ${ar(N)}</h2></div><div><div class="small muted">سور كاملة</div><h2>${ar(surahsFull)}</h2></div></div>
+  <div class="card"><h2>الأجزاء</h2><div class="grid" style="grid-template-columns:repeat(10,1fr)">${juz.map((w,k)=>`<div class="cell ${w>=.97?'s3':w>0?'m':''}" style="cursor:default">${ar(k+1)}</div>`).join('')}</div></div>
+  <div class="card"><h2>آخر ١٤ يومًا</h2><div class="bars">${days.map(x=>`<i style="height:${Math.max(5,x.v/mx*100)}%;opacity:${x.v?1:.25}" title="${x.d}"></i>`).join('')}</div><div class="small muted" style="margin-top:6px">طول العمود: مقدار الحفظ والمراجعة في اليوم</div></div>
+  <div class="card stack"><h2>الخطة</h2>
+  <div class="small">بقي نحو ${ar(Math.round(remL))} سطرًا. بمعدل ${ar(per)} أسطر يوميًا تُتم القرآن في ${ar(rd)} يوم، أي نحو ${new Date(fin+'T12:00:00').toLocaleDateString('ar',{year:'numeric',month:'long'})}، إن لم تتوقف.</div>
+  <div class="small">دورة المراجعة القديمة: ${ar(cycle)} يومًا. ضعيف ${ar(sc[1])} · متوسط ${ar(sc[2])} · قوي ${ar(sc[3])} · لم يُقيَّم ${ar(sc[0])}</div></div></div>`;
+}
+function viewSet(){const s=S.set;
+  return`<div class="stack"><h1>الإعدادات</h1>
+  <div class="card stack"><h2>الخطة اليومية</h2>
+  <label>أسطر الحفظ الجديد في اليوم<input type="number" min="1" max="30" value="${s.lines}" data-bind="set.lines"></label>
+  <label>أكثر صفحات الجديد في اليوم (تتأجل الزيادة ليوم تالٍ)<input type="number" min="0" max="40" value="${s.recent}" data-bind="set.recent"></label>
+  <label>أقل صفحات لمراجعة القديم (تُكمل بنصف جزء كامل)<input type="number" min="0" max="60" value="${s.old}" data-bind="set.old"></label>
+  <label>فاصل الدمج في القديم (أيام) — 0 = تلقائي: تندمج الصفحة عندما يبلغ فاصلها دورة القديم كاملة<input type="number" min="0" max="60" value="${s.merge}" data-bind="set.merge"></label>
+  <label>طريقة المراجعة<select data-bind="set.rmethod">${Object.entries(RMN).map(([k,n])=>`<option value="${k}" ${s.rmethod===k?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>مرات قراءة كل مقطع في أول جلسة<input type="number" min="1" max="20" value="${s.reps}" data-bind="set.reps"></label>
+  <div class="small muted">تُطبَّق التغييرات عند «إعادة بناء خطة اليوم».</div></div>
+  <div class="card stack"><h2>جلسات الحفظ والتذكيرات</h2>
+  <label>عدد جلسات الحفظ في اليوم<input type="number" min="1" max="10" value="${s.sess}" data-bind="set.sess"></label>
+  <label>أقل فاصل بين جلستين (دقائق)<input type="number" min="0" max="240" value="${s.gap}" data-bind="set.gap"></label>
+  ${timesArr().map((t,k)=>`<label>وقت الجلسة ${ar(k+1)}<input type="time" value="${t}" data-bind="set.t.${k}"></label>`).join('')}
+  <label>وقت مراجعة القريب والقديم<input type="time" value="${s.rtime}" data-bind="set.rtime"></label>
+  <button class="btn primary" data-act="ics">احفظ التذكيرات لتقويم هاتفك</button><div id="icsmsg" class="small muted">الصفحة لا ترسل إشعارات وهي مغلقة. فيُصدَّر ملف تقويم، تفتحه فتُضاف تنبيهات يومية متكررة بأوقاتك.</div></div>
+  <div class="card stack"><h2>نسخة احتياطية</h2><div class="small muted">البيانات تُحفظ في حسابك وفي المتصفح. انسخ النسخة الاحتياطية واحفظها في ملاحظاتك للاحتياط.</div>
+  <button class="btn" data-act="export">اعرض النسخة الاحتياطية</button>
+  <textarea id="bk" rows="4" placeholder="للاستعادة: الصق النسخة هنا" data-bind="bk"></textarea>
+  <div class="row"><button class="btn grow" data-act="copyBk">انسخ</button><button class="btn grow" data-act="importBk">استعد من النص</button></div><div id="bkmsg" class="small"></div></div>
+  <div class="card stack"><h2>بدء جديد</h2><button class="btn bad" data-act="reset">امسح كل البيانات</button></div></div>`}
+
+/* sheets: move pointer, page browser */
+const sheetOpts=p=>({st:(g,i)=>mem[i]?{c:'tg',a:'togw'}:{a:'togw'}});
+function viewSheet(){
+  const sh=ui.sheet;
+  if(sh.t==='move'){return`<h2>موضع الحفظ الحالي</h2><label>السورة<select data-bind="mv.s">${D.s.map((s,k)=>`<option value="${k+1}" ${sh.s===k+1?'selected':''}>${ar(k+1)}. ${s[0]}</option>`).join('')}</select></label>
+  <label>من الآية<select data-bind="mv.a">${Array.from({length:D.s[sh.s-1][1]},(_,k)=>`<option value="${k+1}" ${sh.a===k+1?'selected':''}>${ar(k+1)}</option>`).join('')}</select></label>
+  <label class="row" style="flex-direction:row;gap:8px;color:var(--ink)"><input type="checkbox" style="width:auto" data-bind="mv.mark" ${sh.mark?'checked':''}>اعتبر ما قبل هذه الآية في السورة محفوظًا (يدخل في مراجعة القريب)</label>
+  <div class="row"><button class="btn primary grow" data-act="doMove">اعتمد</button><button class="btn grow" data-act="closeSheet">إلغاء</button></div>`}
+  if(sh.t==='page'){const p=sh.p;
+    return`<div class="row between"><h2>صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))}</h2><button class="x" data-act="closeSheet">×</button></div>
+    <div class="pgnav"><button class="btn sm" data-act="sheetPg" data-v="${p+1}" ${p>=604?'disabled':''}>التالية</button><span class="small muted">المظلَّل محفوظ. اضغط آية لتبديل حالتها.</span><button class="btn sm" data-act="sheetPg" data-v="${p-1}" ${p<=1?'disabled':''}>السابقة</button></div>
+    <div id="pv"></div>
+    <div class="row"><button class="btn grow" data-act="setPage" data-v="1" data-p="${p}">حفظت الصفحة كلها</button><button class="btn grow" data-act="setPage" data-v="0" data-p="${p}">لا أحفظها</button></div>
+    ${pageW(p)>=.15?`<button class="btn primary" data-act="startFree" data-p="${p}">اقرأها بالإخفاء</button><button class="btn" data-act="openFree" data-p="${p}">اختبرني فيها</button>`:''}`}
+  return'';
+}
+/* ============ memorization session: learn ladder + tests, all inside the page ============ */
+let X=null,Q=null,O=null,R=null,C=null;
+const STEPN={read:'قراءة',fade:'إخفاء',first:'الحرف الأول',type:'كتابة موجَّهة',write:'اختبار الكتابة',cloze:'إكمال',order:'ترتيب الكلمات',pos:'مكان الآية',ayord:'ترتيب الآيات',mut:'المتشابهات'};
+function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:90px;left:16px;right:16px;margin:auto;max-width:420px;background:#16312a;color:#fff;padding:10px 14px;border-radius:12px;z-index:99;text-align:center;font-size:15px';document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
+const range=n=>Array.from({length:n},(_,k)=>k);
+const words=(i,a,b)=>A[i].w.slice(a,b).join(' ');
+
+function posCand(items){return items.filter(i=>A[i].p.length===1)}
+function ayordPool(items){
+  const s=A[items[0]].s;let a=items.slice(0,4),k=items[0]-1;
+  while(a.length<4&&k>=0&&A[k].s===s&&mem[k]){a.unshift(k);k--}
+  return a.length>=3?a.slice(-4):null;
+}
+/* a mutashabih question: prefix shared with another ayah, then which continuation is yours */
+function mutQuestion(items){
+  const c=shuffle(items.filter(i=>(MUT[i]||[]).length));
+  for(const i of c){
+    const ents=shuffle(MUT[i]);
+    for(const [j,len,a,b] of ents){
+      const nx=a+len;if(nx>=A[i].n)continue;
+      const right=words(i,nx,nx+2),rk=sk(A[i].w[nx]);
+      const opts=[{t:right,ok:1}],seen=new Set([rk]);
+      for(const [j2,l2,a2,b2] of ents){
+        if(a2!==a&&a+len!==a2+l2&&false)continue;
+        const nb=b2+l2;if(nb>=A[j2].n)continue;const k2=sk(A[j2].w[nb]);
+        if(!k2||seen.has(k2))continue;seen.add(k2);opts.push({t:words(j2,nb,nb+2),j:j2});if(opts.length>=3)break;
+      }
+      if(opts.length>=2)return{i,a,len,nx,opts:shuffle(opts),pre:words(i,Math.max(0,nx-7),nx)};
+    }
+  }
+  return null;
+}
+function extrasFor(items,n){
+  const av=['cloze','order'];
+  if(ayordPool(items))av.push('ayord');
+  if(mutQuestion(items))av.push('mut');
+  const s=n%av.length;
+  return[av[s],av[(s+1)%av.length]];
+}
+/* short learning segments: an ayah, or phrases when the ayah is long */
+function segmentsOf(items){
+  const out=[];
+  items.forEach(i=>{
+    const n=A[i].n,g0=A[i].g0,parts=n>14?Math.ceil(n/10):1,size=Math.ceil(n/parts);
+    for(let k=0;k<parts;k++)out.push({i,lo:g0+k*size,hi:g0+Math.min(n,(k+1)*size),part:parts>1?k+1:0,parts});
+  });
+  return out;
+}
+const scope=()=>{const m=X.meta[X.si];if(!X.over&&m)return m;return{lo:X.gids[0],hi:X.gids.at(-1)+1}};
+const inSc=g=>{const s=scope();return g>=s.lo&&g<s.hi};
+const fadeLv=()=>{const m=X.meta[X.si];return(!X.over&&m&&m.lv)||[30,60,90]};
+function startSession(kind){
+  const P=plan();let items,steps,count=false,n=0,meta=[],K=1,segs=[];
+  if(kind==='new'){
+    if(!P.new)return;items=P.new;count=!P.done.new;n=P.done.sess;
+    if(count&&n>0&&!gapOk(P)){toast(`انتظر نحو ${ar(Math.ceil((S.set.gap*60000-(Date.now()-P.done.lastSess))/60000))} دقيقة بين الجلستين`);return}
+    steps=[];meta=[];
+    if(n===0&&count){
+      const sg=segmentsOf(items);
+      if(sg.length===1){steps.push('read','fade','first','type');meta.push({k:0,lo:sg[0].lo,hi:sg[0].hi},{k:0,lo:sg[0].lo,hi:sg[0].hi},{k:0,lo:sg[0].lo,hi:sg[0].hi},{k:0,lo:sg[0].lo,hi:sg[0].hi})}
+      else sg.forEach((s,k)=>{
+        steps.push('read','fade','type');meta.push({k,lo:s.lo,hi:s.hi},{k,lo:s.lo,hi:s.hi,lv:[50,90]},{k,lo:s.lo,hi:s.hi});
+        if(k>0){steps.push('first');meta.push({k,lo:sg[0].lo,hi:s.hi,cum:true})}
+      });
+      K=sg.length;segs=sg;
+    }else{steps.push('first');meta.push({k:0,lo:chunkGids(items)[0],hi:chunkGids(items).at(-1)+1,quick:true})}
+    steps=steps.concat(['write'],extrasFor(items,n));
+  }else{
+    if(!P.yest.length)return;items=P.yest;steps=['write','cloze'];
+  }
+  X={kind,items,count,n,steps,meta,K,segs,si:0,over:null,init:false,view:'step',res:null,att:{},pass:{},c:0,lv:0,seed:Math.floor(Math.random()*1e5),rev:new Set(),gids:chunkGids(items),pages:pagesOf(items),chunk:new Set(items)};
+  X.gs=new Set(X.gids);TY=null;O=null;PV=null;
+  ui.ov='sess';render();
+}
+const curStep=()=>X.over||X.steps[X.si];
+const repsNow=()=>X.over?1:Math.max(1,+S.set.reps||3);
+function stepBar(){
+  const learn=X.steps.map((s,k)=>({s,k,m:X.meta[k]})).filter(x=>x.m&&!x.m.quick);
+  const tests=X.steps.map((s,k)=>({s,k,m:X.meta[k]})).filter(x=>!x.m);
+  const cur=X.steps[X.si],cm=X.meta[X.si];
+  let h='';
+  if(X.K>1&&learn.length){
+    const ks=[...new Set(learn.map(x=>x.m.k))];
+    h+=`<div class="chips">${ks.map(k=>`<span class="chip ${cm&&cm.k===k&&!X.over?'on':learn.find(x=>x.m.k===k).k<X.si&&!(cm&&cm.k===k)?'done':''}">مقطع ${ar(k+1)}</span>`).join('')}</div>`;
+  }
+  const rest=X.K>1?X.steps.map((s,k)=>({s,k})).filter(x=>!(X.meta[x.k]&&!X.meta[x.k].quick)):X.steps.map((s,k)=>({s,k}));
+  h+=`<div class="chips">${rest.map(x=>`<span class="chip ${x.k===X.si&&!X.over?'on':x.k<X.si?'done':''}">${STEPN[x.s]}</span>`).join('')}</div>`;
+  return h;
+}
+function pgNav(){return X.pages.length>1?`<div class="row small">${X.pages.map(p=>`<button class="btn sm" data-act="spg" data-p="${p}">صفحة ${ar(p)}</button>`).join('')}</div>`:''}
+const wordsRange=(lo,hi)=>{const o=[];for(let g=lo;g<hi;g++)o.push(A[GA[g]].w[GW[g]]);return o.join(' ')};
+const HINTS={
+  read:()=>`اقرأ المقطع المظلَّل بصوت مسموع، وانظر إلى مكانه في الصفحة. ${ar(repsNow())} مرات.`,
+  fade:()=>`تُخفى بعض الكلمات. تذكّرها، واضغط الكلمة المخفية إن نسيتَها.`,
+  first:()=>`لا يظهر إلا أول حرف من كل كلمة. اقرأ من ذاكرتك، واضغط الكلمة إن احتجتَ.`,
+  type:()=>`اكتب كل كلمة ثم مسافة. تظهر في مكانها من الصفحة. بعد خطأين تظهر لك.`,
+  write:()=>`اختبار إلزامي: اكتب المقطع كله من حفظك. تظهر كلماتك في الصفحة، وتُصحَّح في النهاية.`,
+  cloze:()=>`اكتب الكلمات الناقصة فقط، والباقي ظاهر.`,
+  order:()=>`اختفت كلمات من آية. اضغط الكلمات بترتيبها الصحيح.`,
+  pos:()=>`الصفحة بلا نص. اضغط السطر الذي تقع فيه الآية.`,
+  ayord:()=>`اضغط الآيات بترتيبها كما في المصحف.`,
+  mut:()=>`آية لها شبيهة. اختر الكلمات التي تتبع في آيتك.`
+};
+function viewSess(){
+  const nm=X.kind==='new'?'جلسة حفظ '+(X.count?ar(X.n+1):'للتدريب'):'تثبيت ما حفظته أمس';
+  let h=head(nm,rangeLabel(X.items[0],X.items.at(-1)))+stepBar();
+  if(X.view==='final')return h+finalPanel();
+  h+='<div class="row"><button class="btn sm ghost" data-act="sstep">تخطَّ هذه الخطوة</button><button class="btn sm ghost" data-act="skipAll">أنهِ كل الخطوات</button></div>';
+  const st=curStep();
+  const cm=!X.over&&X.meta[X.si];
+  if(cm&&X.K>1){const sg=X.segs[cm.k];h+=`<div class="card" style="padding:8px 12px"><div class="small muted">المقطع ${ar(cm.k+1)} من ${ar(X.K)}${cm.cum?' · مراجعة تراكمية لما سبق':''}</div>${cm.cum?'':`<div class="q" style="font-size:19px">${esc(wordsRange(cm.lo,cm.hi))}</div>`}</div>`}
+  h+=`<div class="small muted">${HINTS[st]()}</div>${pgNav()}<div id="pv"></div>`;
+  prepO(st);
+  if(X.res)return h+resPanel(st);
+  return h+ctl(st);
+}
+const inputBar=(learn)=>`<div style="height:120px"></div><div class="ibar"><div class="row between"><span class="small muted" id="tystat"></span><span class="row"><button class="btn sm" data-act="vdict" id="vdictb">🎙 إملاء</button>${learn?`<button class="btn sm" data-act="tyhint">تلميح</button><button class="btn sm" data-act="tyskip">أرِني</button>`:`<button class="btn sm" data-act="tyback">تراجع</button><button class="btn sm primary" data-act="tydone">انتهيت</button>`}</span></div><input id="wi" dir="rtl" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="اكتب الكلمة ثم مسافة"></div>`;
+function ctl(st){
+  if(st==='read')return`<div class="card stack"><div>القراءات: <b>${ar(X.c)}</b> من ${ar(repsNow())}</div><button class="btn primary" data-act="sread">قرأتُها</button></div>`;
+  if(st==='fade'){const L=fadeLv();return`<div class="card stack"><div class="small">المرحلة ${ar(X.lv+1)} من ${ar(L.length)} · يُخفى ${ar(L[X.lv])}٪ من الكلمات</div><div class="row"><button class="btn grow" data-act="reshuffle">اخلط الإخفاء</button><button class="btn primary grow" data-act="snext">${X.lv>=L.length-1?'تابع':'المرحلة التالية'}</button></div></div>`}
+  if(st==='first')return`<div class="card stack"><button class="btn primary" data-act="snext">أتقنتُ القراءة بالحرف الأول، تابع</button></div>`;
+  if(st==='type'||st==='write'||st==='cloze')return inputBar(st!=='write');
+  if(st==='order'){return`<div class="stk"><div class="opts row2" id="chips">${O?O.chips.map(ix=>O.used.has(ix)?'':`<button class="opt" data-act="ochip" data-k="${ix}">${esc(A[O.i].w[O.st+ix])}</button>`).join(''):''}</div><div class="small muted" id="ostat"></div></div>`}
+  if(st==='pos')return`<div class="card stack" id="posq"></div>`;
+  if(st==='ayord')return`<div class="stk"><div class="opts" id="cards">${O.cards.map(i=>O.placed.has(i)?'':`<button class="opt" data-act="acard" data-i="${i}" style="font-size:19px">${esc(words(i,0,5))}…</button>`).join('')}</div></div>`;
+  if(st==='mut')return`<div class="stk"><div class="card q" dir="rtl">${esc(O.pre)} …</div><div class="opts">${O.opts.map((o,k)=>`<button class="opt ${O.pick===k?(o.ok?'right':'wrongo'):''}" data-act="mutopt" data-k="${k}">${esc(o.t)}</button>`).join('')}</div></div>`;
+  return'';
+}
+function resPanel(st){
+  const r=X.res;
+  if(r.ok)return`<div class="card stack" style="border-color:var(--good)"><h3>✓ اجتزتَ هذه المرحلة</h3>${r.html||''}<button class="btn primary" data-act="snext">تابع</button></div>`;
+  return`<div class="card stack" style="border-color:var(--bad)"><h3>لم تجتز بعد</h3>${r.html||''}<div class="row"><button class="btn grow" data-act="retry">أعد الاختبار</button><button class="btn grow primary" data-act="reread">اقرأها مجددًا</button></div><button class="btn ghost" data-act="sskip">أنا متأكد من حفظي، تخطَّ هذه المرحلة</button>${(X.att[st]||0)>=3?'<button class="btn ghost" data-act="sabort">أنهِ الجلسة دون احتسابها</button>':''}</div>`;
+}
+function finalPanel(){
+  const names=X.steps.filter(s=>s==='write'||s==='cloze'||s==='order'||s==='pos'||s==='ayord'||s==='mut').map(s=>STEPN[s]);
+  const P=plan();
+  let more='';
+  if(X.kind==='new'&&X.count){const left=S.set.sess-P.done.sess-1;more=left>0?`بقيت ${ar(left)} جلسات اليوم. الجلسة القادمة بعد استراحة، فالتباعد هو ما يثبّت الحفظ.`:'هذه آخر جلسات اليوم. تم حفظ المقطع.'}
+  return`<div class="card stack" style="border-color:var(--good)"><h2>أتممت الجلسة ✓</h2><div class="small">اجتزتَ: ${names.join('، ')}.</div><div class="small muted">${more}</div><button class="btn primary" data-act="sessDone">${X.count||X.kind==='yest'?'سجّل الجلسة':'إغلاق'}</button></div>`;
+}
+/* ---- step mounting ---- */
+function chunkStyle(g,i){return X.chunk.has(i)?{c:'tg'}:{c:'dim'}}
+function stepStyle(st){
+  const sc=scope();
+  if(st==='read')return(g,i)=>inSc(g)?{c:'tg'}:{c:'dim'};
+  if(st==='fade'){const L=fadeLv(),ids=[];for(let g=sc.lo;g<sc.hi;g++)ids.push(g);const hs=hiddenSet(ids,L[Math.min(X.lv,L.length-1)],X.seed+X.lv);
+    return(g,i)=>{if(!inSc(g))return{c:'dim'};if(!hs.has(g))return{c:'tg'};return X.rev.has(g)?{c:'rev',a:'fw'}:{c:'hid',a:'fw'}}}
+  if(st==='first')return(g,i,k)=>{if(!inSc(g))return{c:'dim'};const t=A[i].w[k],f=firstGlyph(t);return X.rev.has(g)?{c:'rev',a:'fw'}:{c:'fl',a:'fw',h:'<b>'+esc(f)+'</b>'+esc(t.slice(f.length))}};
+  return null;
+}
+function mountStep(){
+  const st=curStep();const inp=$('#wi');
+  if(X.view==='final')return;
+  if(!X.init){X.init=true;initStep(st)}
+  else if(TY&&TY.done&&(st==='type'||st==='write'||st==='cloze')){mountPage(PV.p,PV.o)}
+  else remountStep(st);
+  if(!X.res){const w=$('#wi');if(w)w.focus();tyStatus()}
+  if(st==='order')ostat();
+}
+function remountStep(st){
+  const f=stepStyle(st);
+  if(f)mountPage(PV?PV.p:GP[scope().lo],{st:f});
+  else if(PV)mountPage(PV.p,PV.o);else initStep(st);
+}
+function prepO(st){
+  if(O||X.init)return;
+  if(st==='order'){const c=X.items.filter(i=>A[i].n>=4),i=pick(c.length?c:X.items),n=A[i].n,len=Math.min(n,10),s0=n>len?Math.floor(Math.random()*(n-len+1)):0;O={i,st:s0,len,k:0,errs:0,chips:shuffle(range(len)),used:new Set()}}
+  else if(st==='pos'){const i=pick(posCand(X.items)),g0=A[i].g0,ls=lineOfG(g0),le=lineOfG(g0+A[i].n-1);O={i,ls,le,qs:ls===le?['s']:['s','e'],q:0,ans:[],fin:false}}
+  else if(st==='ayord'){const pool=ayordPool(X.items);O={pool,cards:shuffle(pool),k:0,errs:0,placed:new Set()}}
+  else if(st==='mut'){O=mutQuestion(X.items);O.pick=null}
+}
+function initStep(st){
+  const sc=scope(),p0=GP[sc.lo];
+  if(stepStyle(st)){X.rev=new Set();mountPage(p0,{st:stepStyle(st)});return}
+  if(st==='type'||st==='write'||st==='cloze'){
+    let E=tokensOf(X.items);
+    if(X.meta[X.si]&&!X.over)E=E.filter(e=>e.g>=sc.lo&&e.g<sc.hi);
+    if(st==='cloze'){
+      const cnt={};E.forEach(e=>cnt[e.g]=(cnt[e.g]||0)+1);
+      const el=E.filter(e=>cnt[e.g]===1&&sk(e.t).length>=3);
+      const want=Math.min(el.length,Math.max(4,Math.min(15,Math.round(E.length*.3))));
+      const step=el.length/want;const sel=[];for(let k=0;k<want;k++)sel.push(el[Math.min(el.length-1,Math.floor(k*step+Math.random()*step))]);
+      E=[...new Set(sel)].sort((a,b)=>a.g-b.g);
+    }
+    tyInit({E,mode:st==='write'?'test':'learn',chunk:X.chunk,onDone:sm=>tyDone(st,sm)});
+    mountPage(GP[E[0].g],{st:TY.style});tyGo();return;
+  }
+  if(st==='order'){
+    const i=O.i,s0=O.st,len=O.len;
+    mountPage(GP[A[i].g0+s0],{st:(g,j,k)=>{if(j===i&&k>=s0&&k<s0+len)return O.k>k-s0?{c:'rev'}:{c:'blank'};return X.chunk.has(j)?{c:'tg'}:{c:'dim'}}});
+    rr0();return;
+  }
+  if(st==='pos'){
+    const i=O.i,g0=A[i].g0;
+    mountPage(GP[g0],{pickable:true,st:(g,j)=>O.fin&&j===i?{c:'rev'}:{c:'blank'}});
+    posPrompt();return;
+  }
+  if(st==='ayord'){
+    const pool=O.pool;
+    mountPage(GP[A[pool[0]].g0],{st:(g,j)=>O.placed.has(j)?{c:'rev'}:{c:'blank'}});return;
+  }
+  if(st==='mut'){
+    mountPage(GP[A[O.i].g0+O.nx],{st:(g,j,k)=>{if(j===O.i)return k>=O.nx?(O.pick!==null?{c:'rev'}:{c:'blank'}):{c:'tg'};return{c:'dim'}}});
+    return;
+  }
+}
+const rr0=()=>{const e=$('#ostat');if(e)ostat()};
+function ostat(){const e=$('#ostat');if(e&&O)e.textContent=`${ar(O.k)} من ${ar(O.len)} · أخطاء ${ar(O.errs)}`}
+function tyDone(st,sm){
+  X.att[st]=(X.att[st]||0)+1;
+  let ok=true,html='';
+  if(st==='type'){html=`<div class="small">أخطاؤك: ${ar(TY.errs)}. ${TY.errs?'سيزداد الحفظ رسوخًا بالتكرار.':'ممتاز.'}</div>`}
+  else if(st==='cloze'){ok=TY.errs<=2;html=`<div class="small">${ar(sm.total)} كلمة، أخطاء ${ar(TY.errs)}.</div>`}
+  else{ok=sm.errs<=(sm.total>30?1:0)&&sm.typos<=3;
+    html=`<div class="small">${ar(sm.total)} كلمة · أخطاء ${ar(sm.errs)} · أخطاء طباعية ${ar(sm.typos)}</div>`+mistakesHtml(TY.E,TY.final.det,TY.final.extra);}
+  X.res={ok,html};X.pass[st]=ok;rr();
+}
+function advance(){
+  X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;
+  if(X.over)X.over=null;else X.si++;
+  if(X.si>=X.steps.length)X.view='final';
+  render();const o=document.getElementById('ovroot');if(o)o.scrollTop=0;
+}
+function posPrompt(){
+  const e=$('#posq');if(!e||!O)return;
+  const i=O.i,t=O.qs[O.q];
+  e.innerHTML=t==='s'?`<div>أين <b>تبدأ</b> هذه الآية؟</div><div class="qt">${esc(words(i,0,5))}…</div>`:`<div>أين <b>تنتهي</b> هذه الآية؟</div><div class="qt">…${esc(words(i,Math.max(0,A[i].n-3),A[i].n))}</div>`;
+}
+function posPick(li){
+  const t=O.qs[O.q],want=t==='s'?O.ls:O.le,d=Math.abs(li-want);
+  const el=document.querySelector('#pv .ln[data-li="'+li+'"]'),wl=document.querySelector('#pv .ln[data-li="'+want+'"]');
+  if(!el)return;
+  O.ans.push(d);
+  if(d===0)el.classList.add('right');else if(d===1)el.classList.add('near');else{el.classList.add('wrongl');if(wl)wl.classList.add('right')}
+  O.q++;
+  if(O.q>=O.qs.length){
+    O.fin=true;const ok=O.ans.every(x=>x<=1);
+    addErr(O.i,ok?1:0,ok?0:1);save();
+    setTimeout(()=>{X.att.pos=(X.att.pos||0)+1;X.res={ok,html:`<div class="small">${O.ans.map((x,k)=>(O.qs[k]==='s'?'البداية: ':'النهاية: ')+(x===0?'صحيح':x===1?'قريب بسطر':'بعيد')).join(' · ')}</div>`};X.pass.pos=ok;rr()},700);
+  }else posPrompt();
+}
+/* ============ review quizzes: objective, inside the page ============ */
+function targetWord(i){
+  const w=A[i].w,c=[];w.forEach((t,k)=>{if(sk(t).length>=3&&!t.includes(' '))c.push(k)});
+  return c.length?pick(c):Math.floor(Math.random()*w.length);
+}
+function distractors(i,k){
+  const t=sk(A[i].w[k]);
+  let c=VOCL.filter(v=>v.k!==t&&Math.abs(v.k.length-t.length)<=1&&lev(v.k,t)<=2);
+  if(c.length<3)c=c.concat(VOCL.filter(v=>v.k!==t&&Math.abs(v.k.length-t.length)<=1&&!c.includes(v)).slice(0,60));
+  return shuffle(c).slice(0,3).map(v=>v.d);
+}
+function clozeQ(i){
+  const k=targetWord(i),right=A[i].w[k],opts=shuffle([{t:right,ok:1},...distractors(i,k).map(t=>({t}))]);
+  return{t:'c',i,k,opts,a:A[i].s};
+}
+function nextQ(i){
+  const n=i+1;if(n>=N||A[n].s!==A[i].s||!mem[n])return null;
+  const right=words(n,0,4),seen=new Set([sk(A[n].w[0])+sk(A[n].w[1]||'')]);
+  const opts=[{t:right,ok:1}];
+  const cand=[];(MUT[i]||[]).forEach(e=>{if(e[0]+1<N)cand.push(e[0]+1)});
+  for(let d=-4;d<=4;d++){const j=i+d;if(j>=0&&j<N&&j!==n&&j!==i&&A[j].s===A[i].s)cand.push(j)}
+  for(const j of shuffle(cand)){const key=sk(A[j].w[0])+sk(A[j].w[1]||'');if(seen.has(key))continue;seen.add(key);opts.push({t:words(j,0,4)});if(opts.length>=3)break}
+  if(opts.length<2)return null;
+  return{t:'n',i,n,opts:shuffle(opts)};
+}
+function pageAyahs(p){return pageAy[p].map(x=>x[0]).filter(i=>mem[i]&&A[i].pg===p||mem[i]&&pageAy[p].some(y=>y[0]===i))}
+function genQs(pages,per){
+  const qs=[];
+  pages.forEach(p=>{
+    const all=pageAy[p].map(x=>x[0]).filter(i=>mem[i]);if(!all.length)return;
+    const rest=shuffle(all.slice(1));
+    for(let k=0;k<per;k++){
+      const i=k===0?all[0]:(rest.length?rest[(k-1)%rest.length]:all[0]);let q=null;
+      if(k===2){const m=mutQuestion([i]);if(m)q={t:'m',i,nx:m.nx,pre:m.pre,opts:m.opts}}
+      if(!q&&k%2===1)q=nextQ(i);
+      if(!q)q=clozeQ(i);
+      q.p=p;qs.push(q);
+    }
+  });
+  return qs;
+}
+function startQuiz(kind,o){
+  o=o||{};const P=plan();let pages,qs;
+  if(kind==='weak'){
+    const w=P.weak.filter(i=>mem[i]);pages=[...new Set(w.map(i=>A[i].pg))];
+    qs=[];w.forEach(i=>{const q=clozeQ(i);q.p=A[i].pg;qs.push(q);const n=nextQ(i);if(n){n.p=A[i].pg;qs.push(n)}});
+  }
+  else{pages=[o.p];qs=genQs(pages,3)}
+  if(!qs.length){toast('لا توجد آيات محفوظة في هذه الصفحة');return}
+  Q={chain:o.chain||null,kind,key:o.key||'',p:o.p||null,pages,qs,qi:0,stage:'q',pick:null,round:1,pe:{},wrong:new Set(),first:true,rnd:[],fix:[],log:[]};
+  PV=null;TY=null;ui.ov='quiz';render();
+}
+const qcur=()=>Q.qs[Q.qi];
+function viewQuiz(){
+  const T={page:'مراجعة صفحة '+(Q.p?ar(Q.p):''),free:'مراجعة صفحة '+(Q.p?ar(Q.p):''),weak:'نقاط الضعف'}[Q.kind];
+  let h=head(T,Q.chain?chainSub():Q.stage==='q'?`سؤال ${ar(Q.qi+1)} من ${ar(Q.qs.length)}${Q.round>1?' · إعادة':''}`:'');
+  if(Q.stage==='done')return h+quizDone();
+  h+='<div id="pv"></div>';
+  if(Q.stage==='q'||Q.stage==='fix')h+=Q.chain?chainBar():'<button class="btn sm ghost" data-act="qskip">أنهِ المراجعة</button>';
+  if(Q.stage==='fix')return h+`<div class="card stack"><h3>أعد قراءة ما أخطأتَ فيه</h3><div class="small muted">الآيات المظلَّلة في الصفحة. اقرأها بصوت مسموع ثم اختبر نفسك.</div><button class="btn primary" data-act="qretest">قرأتُها، اختبرني</button>${Q.round>=3?'<button class="btn ghost" data-act="qlater">عُد لاحقًا</button>':''}</div>`;
+  const q=qcur();
+  if(q.t==='c')h+=`<div class="small muted">اختر الكلمة الصحيحة في الموضع المحجوب.</div>`;
+  else if(q.t==='m')h+=`<div class="card q" dir="rtl">${esc(q.pre)} …</div><div class="small muted">آيتك لها شبيهة. اختر الكلمات التي تتبع في آيتك.</div>`;
+  else h+=`<div class="small muted">اختر بداية الآية التالية، وهي محجوبة في الصفحة.</div>`;
+  h+=`<div class="stk"><div class="opts ${q.t==='c'?'row2':''}">${q.opts.map((o,k)=>`<button class="opt ${Q.pick!==null?(o.ok?'right':Q.pick===k?'wrongo':''):''}" data-act="qans" data-k="${k}" ${Q.pick!==null?'disabled':''}>${esc(o.t)}</button>`).join('')}</div>`;
+  if(Q.pick!==null){const ok=q.opts[Q.pick].ok;h+=`<div class="card stack" style="border-color:var(--${ok?'good':'bad'})"><b>${ok?'صحيح ✓':'خطأ'}</b>${ok?'':`<div class="small muted">${esc(q.t==='n'?label(q.n):q.t==='m'?(q.opts.find(o=>o.ok).t):label(q.i))}</div>`}${ok?'':'<button class="btn ghost" data-act="qforgive">كان جوابي صحيحًا، اعتبرها صحيحة</button>'}<button class="btn primary" data-act="qnext">${Q.qi+1>=Q.qs.length?'انتهى':'التالي'}</button></div>`}
+  return h+'</div>';
+}
+function qStyle(){
+  if(Q.stage==='fix'){const s=new Set(Q.fix);return(g,i)=>s.has(i)?{c:'tg'}:{c:'dim'}}
+  const q=qcur(),done=Q.pick!==null;
+  if(q.t==='c')return(g,i,k)=>{if(i!==q.i)return{c:'dim'};if(k===q.k){if(!done)return{c:'cur'};return{c:q.opts[Q.pick].ok?'ok':'bad',h:esc(A[i].w[k])}}return{c:'tg'}};
+  if(q.t==='m')return(g,i,k)=>{if(i!==q.i)return{c:'dim'};return k>=q.nx?(done?{c:'rev'}:{c:'blank'}):{c:'tg'}};
+  return(g,i)=>{if(i===q.i)return{c:'tg'};if(i===q.n)return done?{c:'rev'}:{c:'blank'};return{c:'dim'}};
+}
+function mountQ(){
+  if(Q.stage==='done')return;
+  let p;
+  if(Q.stage==='fix')p=A[Q.fix[0]].pg;
+  else{const q=qcur();p=q.t==='c'?GP[A[q.i].g0+q.k]:q.t==='m'?GP[A[q.i].g0+q.nx]:A[q.n].pg}
+  mountPage(p,{st:qStyle()});
+  if(Q.stage==='q'){const q=qcur(),g=q.t==='c'?A[q.i].g0+q.k:q.t==='m'?A[q.i].g0+q.nx:A[q.i].g0;setTimeout(()=>{const el=document.querySelector('#pv .mw[data-g="'+g+'"]');if(el)el.scrollIntoView({block:'center'})},60)}
+}
+function qans(k){
+  if(Q.pick!==null)return;const q=qcur();Q.pick=k;const ok=!!q.opts[k].ok;
+  Q.log.push({q,ok});
+  if(!ok){Q.pe[q.p]=(Q.pe[q.p]||0)+1;if(Q.round===1||true)Q.wrong.add(q.t==='c'?q.i:q.i)}
+  rr();
+}
+function qnext(){
+  Q.pick=null;Q.qi++;
+  if(Q.qi<Q.qs.length){rr();return}
+  /* round finished */
+  const wr=[...Q.wrong];
+  if(Q.round===1)Q.firstErr={...Q.pe};
+  if(!wr.length){if(Q.chain){finishQuiz(false);return}Q.stage='done';rr();return}
+  Q.fix=wr;Q.stage='fix';rr();
+}
+function qretest(){
+  Q.round++;
+  Q.qs=Q.fix.map(i=>{const q=clozeQ(i);q.p=A[i].pg;return q});
+  Q.wrong=new Set();Q.qi=0;Q.stage='q';Q.pick=null;rr();
+}
+function qlater(){finishQuiz(true)}
+function strOf(e){return e===0?3:e===1?2:1}
+function quizDone(){
+  const rows=Q.pages.map(p=>{const e=(Q.firstErr||Q.pe)[p]||0,s=strOf(e);return`<div class="row between"><span>صفحة ${ar(p)}</span><span class="pill ${s===3?'good':s===2?'warn':'bad'}">${s===3?'قوي':s===2?'متوسط':'ضعيف'}</span></div>`}).join('');
+  return`<div class="card stack" style="border-color:var(--good)"><h2>انتهت المراجعة ✓</h2>${Q.pages.length<=12?rows:''}<div class="small muted">${Q.kind==='weak'?'ما أصبتَ فيه ينقص من نقاط ضعفك.':'يحدد البرنامج موعد عودة كل صفحة بحسب أدائك.'}</div><button class="btn primary" data-act="qdone">تم</button></div>`;
+}
+function finishQuiz(later){
+  const P=plan(),d=today(),fe=Q.firstErr||Q.pe;
+  if(Q.chain){
+    const p=Q.p,s=Q.skip?null:(later?1:strOf(fe[p]||0));
+    Q.log.forEach(x=>addErr(x.q.i,x.ok?1:0,x.ok?0:1));
+    chainRecord(p,s);chainAdvance();return;
+  }
+  if(Q.skip){
+    Q.pages.forEach(p=>{const g=S.pg[p];if(g)g.last=d;else S.pg[p]={last:d,ivl:1,str:2,n:0};if(Q.kind==='page')P.done.pages[Q.key+p]=true;hist(d).r+=1});
+    if(Q.kind==='weak')P.done.weak=true;
+    save();closeOv();return;
+  }
+  Q.log.forEach(x=>{const i=x.q.i;addErr(i,x.ok?1:0,x.ok?0:1)});
+  if(Q.kind==='weak'){if(!later)P.done.weak=true;hist(d).r+=.5}
+  else{
+    let weakN=0;
+    Q.pages.forEach(p=>{let s=later&&Q.pages.length===1?1:strOf(fe[p]||0);if(s===1)weakN++;rate(p,s,d);if(Q.kind==='page'&&!later)P.done.pages[Q.key+p]=true;hist(d).r+=1});
+    
+  }
+  save();closeOv();
+}
+
+function qforgive(){
+  const q=qcur();if(Q.pick===null||q.opts[Q.pick].ok)return;
+  Q.pe[q.p]=Math.max(0,(Q.pe[q.p]||0)-1);
+  const l=Q.log.findLast(x=>x.q===q);if(l)l.ok=true;
+  if(!Q.log.some(x=>!x.ok&&x.q.i===q.i))Q.wrong.delete(q.i);
+  qnext();
+}
+/* ============ review chain: phases run over all pages of a section (half-juz units), moving on by itself ============ */
+const RM={rq:['read','quiz'],q:['quiz'],r:['read'],wq:['write','quiz']};
+const RMN={rq:'قراءة بالإخفاء ثم اختبارات',q:'اختبارات فقط',r:'قراءة بالإخفاء فقط',wq:'كتابة من الحفظ ثم اختبارات'};
+let WR=null;
+function startChain(key,first,method){
+  const P=plan();let pages=(key==='r'?P.recent:P.old).filter(p=>!P.done.pages[key+p]);
+  if(first&&pages.includes(first)){const i=pages.indexOf(first);pages=pages.slice(i).concat(pages.slice(0,i))}
+  if(!pages.length){toast('أنهيت هذا القسم');return}
+  const m=method||S.set.rmethod||'rq';
+  C={key,pages,phases:RM[m]||RM.rq,pi:0,idx:0,res:{}};FR=null;WR=null;TY=null;PV=null;chainPage();
+}
+const chainPh=()=>C.phases[C.pi];
+function chainPage(){
+  const ph=chainPh(),p=C.pages[C.idx];
+  if(ph==='quiz'){startQuiz('page',{p,key:C.key,chain:C});return}
+  if(!freeAy(p).length){chainRecord(p,null);chainAdvance();return}
+  if(ph==='read'){FR={s:{},rev:new Set(),all:false,done:{},chain:C};ui.sheet=null;ui.ov='free';freePage(p,true);return}
+  if(ph==='write')wrStart(p);
+}
+/* record one page's result for the current phase; the last phase rates the page and marks it done */
+function chainRecord(p,s){
+  const d=today(),P=plan();
+  if(s!=null)C.res[p]=Math.min(C.res[p]||3,s);
+  if(C.pi===C.phases.length-1){
+    if(C.res[p]!=null)rate(p,C.res[p],d);else{const g=S.pg[p];if(g)g.last=d;else S.pg[p]={last:d,ivl:1,str:2,n:0}}
+    if(C.key==='r')advanceNew(p,C.res[p]!=null?C.res[p]:null,d);
+    P.done.pages[C.key+p]=true;hist(d).r+=1;if(C.key==='o')oldAdvance(P);
+  }
+  save();
+}
+function chainAdvance(){
+  C.idx++;
+  if(C.idx<C.pages.length){chainPage();return}
+  C.pi++;
+  if(C.pi<C.phases.length){C.idx=0;chainPage();return}
+  closeOv();toast('أتممت المراجعة. بارك الله فيك');
+}
+function chainSkipPhase(){
+  for(let i=C.idx;i<C.pages.length;i++)chainRecord(C.pages[i],null);
+  C.pi++;
+  if(C.pi<C.phases.length){C.idx=0;chainPage()}else closeOv();
+}
+const chainBar=()=>C?`<div class="row"><button class="btn sm ghost" data-act="cskipPage">تخطَّ هذه الصفحة</button><button class="btn sm ghost" data-act="cskipPhase">تخطَّ هذه المرحلة كلها</button></div>`:'';
+const chainSub=()=>C?`${C.phases[C.pi]==='read'?'قراءة بالإخفاء':C.phases[C.pi]==='write'?'كتابة':'اختبارات'} · صفحة ${ar(C.idx+1)} من ${ar(C.pages.length)} · المرحلة ${ar(C.pi+1)} من ${ar(C.phases.length)}`:'';
+/* ---- writing phase: a short in-page typing test on the first ayah of the page, then one more position ---- */
+function wrStart(p){
+  const ay=freeAy(p),first=ay[0],second=ay.length>1?pick(ay.slice(1)):null;
+  let E=tokensOf([first]).slice(0,26);
+  if(second!=null)E=E.concat(tokensOf([second]).slice(0,14));
+  WR={p,E,res:null,inited:false};PV=null;TY=null;ui.ov='wr';render();
+}
+function viewWr(){
+  let h=head('كتابة من الحفظ',chainSub())+chainBar();
+  h+=`<div class="small muted">اكتب بداية الآية المظلَّلة، ثم الموضع الثاني من الصفحة. تظهر كلماتك في مكانها.</div><div id="pv"></div>`;
+  if(WR.res){
+    const sm=WR.res.sm;
+    h+=`<div class="card stack" style="border-color:var(--${WR.res.s===3?'good':WR.res.s===2?'warn':'bad'})"><b>${WR.res.s===3?'ممتاز':WR.res.s===2?'جيد':'يحتاج مراجعة'}</b><div class="small">${ar(sm.total)} كلمة · أخطاء ${ar(sm.errs)} · طباعية ${ar(sm.typos)}</div>${mistakesHtml(TY.E,TY.final.det,TY.final.extra)}<button class="btn primary" data-act="wrnext">التالي</button></div>`;
+  }else h+=inputBar(false);
+  return h;
+}
+function mountWr(){
+  if(!WR.inited){
+    WR.inited=true;
+    tyInit({E:WR.E,mode:'test',chunk:new Set(WR.E.map(e=>e.a)),onDone:sm=>{WR.res={sm,s:sm.errs===0?3:sm.errs<=2?2:1};rr()}});
+    mountPage(GP[WR.E[0].g],{st:TY.style});tyGo();
+  }else if(TY&&TY.done&&PV)mountPage(PV.p,PV.o);
+  if(!WR.res){const w=$('#wi');if(w)w.focus();tyStatus()}
+}
+/* ============ free reading: hide ayahs, reveal to check, mark "knew it / forgot" ============ */
+let FR=null;
+const freeAy=p=>pageAy[p].map(x=>x[0]).filter(i=>mem[i]);
+function startFree(p){
+  p=Math.max(1,Math.min(604,+p||S.lr||curPage()));
+  FR=FR||{s:{},rev:new Set(),all:false,done:{}};
+  ui.sheet=null;ui.ov='free';freePage(p,true);
+}
+function firstOpen(p){return freeAy(p).find(i=>FR.s[i]===undefined)}
+function freePage(p,init){
+  p=Math.max(1,Math.min(604,+p||1));FR.p=p;FR.fin=false;FR.cur=firstOpen(p);if(FR.cur===undefined)FR.cur=null;S.lr=p;save();
+  if(init)render();else{rr();const o=document.getElementById('ovroot');if(o)o.scrollTop=0}
+}
+function freeStyle(g,i){
+  if(!mem[i])return{};
+  const s=FR.s[i];
+  if(FR.all||FR.rev.has(i))return{c:s===1?'ok':s===0?'bad':'rev',a:'fa'};
+  return{c:(i===FR.cur&&!FR.fin)?'cur':'hid',a:'fa'};
+}
+function viewFree(){
+  const p=FR.p,ays=freeAy(p),m=ays.length,ok=ays.filter(i=>FR.s[i]===1).length,bad=ays.filter(i=>FR.s[i]===0).length;
+  let h=head('قراءة بالإخفاء',FR.chain?chainSub():`صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))}`);
+  if(FR.chain)h+=chainBar();
+  else h+=`<div class="pgnav"><button class="btn sm" data-act="fnav" data-v="${p+1}" ${p>=604?'disabled':''}>التالية</button><label class="row" style="flex-direction:row;gap:6px;color:var(--muted)">صفحة<input type="number" min="1" max="604" value="${p}" data-bind="fr.p" style="width:78px;text-align:center"></label><button class="btn sm" data-act="fnav" data-v="${p-1}" ${p<=1?'disabled':''}>السابقة</button></div>`;
+  h+=`<div class="row between"><button class="btn sm" data-act="fall">${FR.all?'أخفِ الكل':'أظهر الكل'}</button><span class="small muted">حفظتُ ${ar(ok)} · نسيتُ ${ar(bad)} · من ${ar(m)}</span></div><div id="pv"></div>`;
+  let bar;
+  if(!m)bar='<div class="small muted">لا آيات محفوظة في هذه الصفحة، فهي للقراءة فقط.</div>';
+  else if(FR.fin||FR.cur==null){
+    bar=`<div class="card stack" style="border-color:var(--${bad?'warn':'good'})"><b>${bad?`نسيتَ ${ar(bad)} من ${ar(m)}`:'ما شاء الله، حفظتَ الصفحة كلها'}</b><div class="small muted">${bad?'سجّل البرنامج الآيات المتعثرة لتعود في نقاط الضعف، وتقوى صفحتك بالمراجعة.':'زادت قوة هذه الصفحة في حسابك.'}</div>${FR.chain?`<button class="btn primary" data-act="fchain">${bad?'التالي':'جارٍ الانتقال… التالي الآن'}</button>`:`<button class="btn primary" data-act="fnav" data-v="${p+1}">الصفحة التالية</button>`}</div>`;
+  }
+  else if(FR.all)bar='<div class="small muted">الآيات ظاهرة للقراءة. اضغط «أخفِ الكل» لتختبر نفسك.</div>';
+  else if(FR.rev.has(FR.cur))bar=`<div class="small">${esc(label(FR.cur))}: هل حفظتَها؟</div><div class="row"><button class="btn good grow" data-act="fmark" data-v="1">حفظتُها ✓</button><button class="btn bad grow" data-act="fmark" data-v="0">نسيتُها ✗</button></div>`;
+  else bar=`<div class="row between"><button class="btn sm" data-act="vrec" id="vrecb">🎙 سمّع بصوتك</button><span class="small muted" id="vprog"></span></div><div class="small muted">اقرأ الآية المظلَّلة من حفظك، ثم أظهرها لتتأكد. ${esc(label(FR.cur))}</div><button class="btn primary" data-act="fshow">أظهر الآية</button>`;
+  return h+`<div class="stk">${bar}</div>`;
+}
+function mountFree(){
+  mountPage(FR.p,{st:freeStyle});
+  if(FR.cur!=null&&!FR.fin){const g=A[FR.cur].g0;setTimeout(()=>{const el=document.querySelector('#pv .mw[data-g="'+g+'"]');if(el)el.scrollIntoView({block:'center'})},60)}
+}
+function freeMark(ok){
+  const i=FR.cur;if(i==null)return;
+  FR.s[i]=ok?1:0;addErr(i,ok?1:0,ok?0:1);save();
+  const nx=firstOpen(FR.p);
+  if(nx===undefined){FR.cur=null;freeDone()}else FR.cur=nx;
+  rr();
+}
+function freeDone(){
+  const p=FR.p;FR.fin=true;if(FR.done[p])return;FR.done[p]=1;
+  const ays=freeAy(p),m=ays.length,f=ays.filter(i=>FR.s[i]===0).length,g=S.pg[p],d=today();
+  if(FR.chain){
+    FR.cs=f===0?3:(f>=2||f/m>=.3)?1:2;
+    if(!f){const ch=FR.chain;setTimeout(()=>{if(FR&&FR.chain===ch&&FR.p===p&&FR.fin)freeChainNext()},1100)}
+    return;
+  }
+  if(f===0){if(g&&g.str===1)rate(p,2,d)}
+  else if(f>=2||f/m>=.3)rate(p,1,d);
+  else if(!g||g.str===3)rate(p,2,d);
+  hist(d).r+=.3;save();
+}
+
+function freeChainNext(){if(!FR||!FR.chain)return;const p=FR.p,s=FR.cs;FR.fin=false;chainRecord(p,s==null?null:s);chainAdvance()}
+/* ============ voice: dictation, spoken commands, recitation ============ */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+let VLOC=null,VR=null,VM=null,VWant=false,VDone={},RC=null;
+const vn=t=>String(t).replace(MARKRE,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^ء-ي0-9٠-٩ ]/g,'').replace(/\s+/g,' ').trim();
+function vUi(){
+  let f=document.getElementById('vfab');
+  const has=document.querySelector('#ovroot .opt');
+  if(!SRC||!has){if(f)f.remove();if(VWant&&VM==='cmd')vStop2();return}
+  if(!f){f=document.createElement('button');f.id='vfab';f.dataset.act='vcmd';f.setAttribute('aria-label','أجب بالصوت');
+    f.style.cssText='position:fixed;left:12px;z-index:70;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:20px;box-shadow:0 2px 8px #0003';document.body.appendChild(f)}
+  f.style.bottom=(document.querySelector('.ibar')?'calc(var(--kb,0px) + 118px)':'84px');
+  f.textContent=VWant&&VM==='cmd'?'⏹':'🎙';f.style.background=VWant&&VM==='cmd'?'#c0392b':'#fff';f.style.color=VWant&&VM==='cmd'?'#fff':'#000';
+  const d=document.getElementById('vdictb');if(d)d.textContent=VWant&&VM==='dict'?'⏹ إيقاف':'🎙 إملاء';
+  const r=document.getElementById('vrecb');if(r)r.textContent=VWant&&VM==='rec'?'⏹ أوقف التسميع':'🎙 سمّع بصوتك';
+  if(VWant&&VM==='dict'&&!document.getElementById('wi'))vStop();
+  if(VWant&&VM==='rec'&&!(ui.ov==='free'&&FR))vStop();
+  vProg();
+}
+function vStop2(){VWant=false;if(VR){try{VR.onend=null;VR.abort()}catch(e){}VR=null}}
+function vProg(){const e=document.getElementById('vprog');if(e)e.textContent=VWant&&VM==='rec'&&RC?`${ar(RC.k)} من ${ar(RC.E.length)} كلمة`:''}
+function vStop(){VWant=false;if(VR){try{VR.onend=null;VR.abort()}catch(e){}VR=null}vUi()}
+function vToggle(m){if(VWant&&VM===m){vStop();return}vStart(m)}
+/* prefer on-device recognition (works offline) when Chrome has the Arabic language pack; offer to download it otherwise */
+async function vLocal(){
+  if(VLOC!==null)return VLOC;
+  VLOC='no';
+  try{
+    if(SRC&&typeof SRC.available==='function'){
+      const o={langs:['ar-SA'],processLocally:true};let a=await SRC.available(o);
+      if(a==='downloadable'&&typeof SRC.install==='function'){toast('جارٍ تنزيل حزمة العربية للتعرف بلا إنترنت…');try{await SRC.install(o)}catch(e){}a=await SRC.available(o)}
+      if(a==='available'){VLOC='yes'}
+    }
+  }catch(e){}
+  return VLOC;
+}
+function vStart(m){
+  if(!SRC){toast('المتصفح لا يدعم التعرف على الصوت. استعمل Chrome، أو زر الميكروفون في لوحة المفاتيح.');return}
+  vStop();VM=m;VWant=true;RC=null;
+  const run=async()=>{
+    const loc=await vLocal();
+    if(!VWant||VM!==m)return;
+    const r=new SRC();VR=r;VDone={};r.lang='ar-SA';if(loc==='yes')r.processLocally=true;r.continuous=false;r.interimResults=(m==='rec');r.maxAlternatives=3;
+    r.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const res=ev.results[i];
+      if(m==='rec'){vRecHear(res[0].transcript,i);if(res.isFinal)VDone[i]=0}
+      else if(res.isFinal){const alts=[...res].map(x=>x.transcript);m==='dict'?vDictHear(alts):vCmdHear(alts)}}};
+    r.onerror=e=>{if(e.error==='language-not-supported'&&VLOC==='yes'){VLOC='no';return}
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){VWant=false;vUi();toast('لم يُسمح بالميكروفون هنا. افتح الصفحة في المتصفح مباشرة وامنح الإذن، أو استعمل ميكروفون لوحة المفاتيح.')}
+      else if(e.error==='network'){VWant=false;vUi();toast('التعرف على الصوت يحتاج إنترنت في جهازك.')}};
+    r.onend=()=>{VR=null;if(VWant&&VM===m)setTimeout(run,250)};
+    try{r.start()}catch(e){}
+  };
+  run();vUi();
+}
+/* ---- dictation into the typing bar ---- */
+function vDictHear(alts){
+  const t=vn(alts[0]);if(!t)return;
+  if(!TY)return;
+  t.split(' ').forEach(w=>{if(w)tySubmit(w)});
+  tyStatus();
+}
+/* ---- spoken commands: say a button's label, or "الأول/الثاني/الثالث/الرابع" for an option ---- */
+function vCmdHear(alts){
+  const opts=[...document.querySelectorAll('#ovroot .opt')].filter(b=>!b.disabled&&b.offsetParent);
+  for(const a of alts){
+    const t=vn(a);if(!t)continue;
+    let best=null,sc=0;
+    for(const b of opts){const l=vn(b.textContent);if(!l)continue;
+      let s=0;if(l===t)s=3;else if(l.length>=3&&t.length>=3&&(t.includes(l)||l.includes(t)))s=2;else if(l.length>=3&&lev(l,t)<=Math.floor(l.length/4))s=1;
+      if(s>sc){sc=s;best=b}}
+    if(best){vPress(best,t);return}
+  }
+  toast('سمعتُ: '+vn(alts[0])+' — لا يطابق أي خيار');
+}
+function vPress(b,heard){b.style.outline='3px solid #1a7f5a';toast('✓ '+heard);setTimeout(()=>b.click(),150)}
+/* ---- recitation: speak the hidden ayah; the app follows word by word ---- */
+function vRecInit(){
+  if(!(FR&&FR.cur!=null&&!FR.fin))return null;
+  if(!RC||RC.i!==FR.cur)RC={i:FR.cur,E:tokensOf([FR.cur]),k:0,skip:0,fin:false};
+  return RC;
+}
+function vRecHear(txt,idx){
+  const t=vn(txt);if(!t)return;
+  const ws=t.split(' ');
+  const R=vRecInit();if(!R||R.fin||FR.rev.has(FR.cur))return;
+  const from=VDone[idx]||0;VDone[idx]=ws.length;
+  for(const h of ws.slice(from)){
+    if(R.k>=R.E.length)break;
+    let j=-1;
+    for(let d=0;d<=3&&R.k+d<R.E.length;d++){const c=cls(h,R.E[R.k+d].t);if(c==='ok'||c==='typo'){j=d;break}}
+    if(j>=0){R.skip+=j;R.k+=j+1}
+  }
+  vProg();
+  if(R.k>=R.E.length){
+    R.fin=true;const good=R.skip<=(R.E.length>8?1:0);
+    FR.rev.add(R.i);rr();
+    setTimeout(()=>{if(FR&&FR.cur===R.i&&!FR.fin){good?freeMark(true):rr()}},900);
+    if(!good)toast('تخطّيتَ كلمات — راجع الآية ثم قرّر: حفظتُها / نسيتُها');
+  }
+}
+{const _r=render;render=function(){_r();vUi()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&VWant)vStop()});
+vUi();
+/* ============ actions ============ */
+function msg(t){const m=document.getElementById('bkmsg');if(m)m.textContent=t}
+function softReplan(){const d=today(),P=S.days[d];if(P&&!P.done.sess&&!Object.keys(P.done.pages).length&&!P.done.yest&&!P.done.juz&&!P.done.weak)delete S.days[d]}
+function ayahsOfPages(a,b){const o=[];for(let i=0;i<N;i++)if(A[i].pg>=a&&A[i].pg<=b)o.push(i);return o}
+const A_={
+  tab:(t)=>{ui.tab=t.dataset.v;render();scrollTo(0,0)},
+  preset:()=>{
+    mem.fill(0);setRange(sFirst(2),sFirst(3)-1,1);
+    for(let i=0;i<N;i++)if(A[i].s===3&&A[i].pg>=50&&A[i].pg<=59)mem[i]=1;
+    setRange(sFirst(78),N-1,1);
+    S.ptr=sFirst(17);S.onb=true;S.days={};ui.tab='today';save();render();
+  },
+  onbManual:()=>{S.onb=true;ui.tab='mem';save();render()},
+  onbEmpty:()=>{S.onb=true;ui.tab='mem';save();render()},
+  addType:(t)=>{ui.add.type=t.dataset.v;rr()},
+  addMem:(t)=>{
+    const a=ui.add,v=+t.dataset.v;let idx=[];
+    if(a.type==='surah'){const f=sFirst(a.s);for(let i=f;i<f+D.s[a.s-1][1];i++)idx.push(i)}
+    else if(a.type==='juz'){idx=ayahsOfPages(D.j[a.j-1],a.j<30?D.j[a.j]-1:604)}
+    else if(a.type==='page'){idx=ayahsOfPages(Math.min(a.pf,a.pt),Math.max(a.pf,a.pt))}
+    else{const f=sFirst(a.s);for(let k=Math.min(a.af,a.at);k<=Math.max(a.af,a.at);k++)idx.push(f+k-1)}
+    idx.forEach(i=>mem[i]=v);softReplan();save();rr();toast((v?'أُضيف ':'حُذف ')+ar(idx.length)+' آية');
+  },
+  pageSheet:(t)=>{ui.sheet={t:'page',p:+t.dataset.p};render()},
+  closeSheet:()=>{ui.sheet=null;PV=null;softReplan();render()},
+  sheetPg:(t)=>{ui.sheet.p=+t.dataset.v;render()},
+  togw:(t)=>{const i=+t.dataset.i;mem[i]^=1;save();mountPage(ui.sheet.p,sheetOpts(ui.sheet.p))},
+  setPage:(t)=>{const p=+t.dataset.p,v=+t.dataset.v;pageAy[p].forEach(([i])=>{mem[i]=v});save();mountPage(p,sheetOpts(p))},
+  openFree:(t)=>{const p=+t.dataset.p;ui.sheet=null;startQuiz('free',{p})},
+  moveSheet:()=>{const x=A[Math.min(S.ptr,N-1)];ui.sheet={t:'move',s:x.s,a:x.a,mark:true};render()},
+  doMove:()=>{const f=sFirst(ui.sheet.s);S.ptr=f+ui.sheet.a-1;if(ui.sheet.mark)for(let i=f;i<S.ptr;i++)mem[i]=1;ui.sheet=null;const P=S.days[today()];if(P&&!P.done.sess)delete S.days[today()];save();render()},
+  chunkMore:()=>{const P=plan();if(P.done.sess>0)return toast('بدأت الحفظ، فلا يتغير المقطع');const n=P.new.at(-1)+1;if(n<N&&A[n].s===A[P.new[0]].s&&!mem[n]){P.new.push(n);save();render()}},
+  chunkLess:()=>{const P=plan();if(P.done.sess>0)return toast('بدأت الحفظ، فلا يتغير المقطع');if(P.new.length>1){P.new.pop();save();render()}},
+  replan:()=>{const d=today(),old=S.days[d];delete S.days[d];const P=plan();if(old){P.done=old.done}save();render();toast('أُعيد بناء خطة اليوم')},
+  advice:(t)=>{const v=t.dataset.v;if(v==='lines3')S.set.lines=3;if(v==='old15')S.set.old=15;if(v==='lines+')S.set.lines=Math.min(30,S.set.lines+1);softReplan();save();render()},
+  startNew:()=>startSession('new'),startYest:()=>startSession('yest'),
+  startWeak:()=>startQuiz('weak'),
+  openR:(t)=>startChain('r',+t.dataset.p),openO:(t)=>startChain('o',+t.dataset.p),startChain:(t)=>startChain(t.dataset.v),
+  closeOv:()=>closeOv(),vdict:()=>vToggle('dict'),vcmd:()=>vToggle('cmd'),vrec:()=>vToggle('rec'),
+  /* session */
+  spg:(t)=>{mountPage(+t.dataset.p,PV.o)},
+  sread:()=>{X.c++;if(X.c>=repsNow())advance();else rr()},
+  snext:()=>{
+    const st=curStep();
+    if(st==='fade'&&X.lv<fadeLv().length-1&&!X.res){X.lv++;X.rev=new Set();rr();return}
+    advance();
+  },
+  reshuffle:()=>{X.seed++;X.rev=new Set();rr()},
+  fw:(t)=>{const g=+t.dataset.g;X.rev.add(g);refreshWord(g)},
+  tyhint:()=>{tyHint();const w=$('#wi');if(w)w.focus()},
+  tyskip:()=>{tySkip();const w=$('#wi');if(w)w.focus()},
+  tyback:()=>tyBack(),
+  tydone:()=>{if(TY&&TY.mode==='test'&&TY.typed.length&&!TY.done)tyFinish()},
+  retry:()=>{X.res=null;X.init=false;TY=null;O=null;PV=null;rr()},
+  reread:()=>{X.res=null;X.init=false;X.over='read';X.c=0;TY=null;O=null;PV=null;rr()},
+  sabort:()=>{closeOv();toast('لم تُحتسب الجلسة. عُد بعد قليل.')},
+  ochip:(t)=>{
+    const ix=+t.dataset.k,i=O.i,right=sk(A[i].w[O.st+O.k])===sk(A[i].w[O.st+ix]);
+    if(right){O.used.add(ix);const g=A[i].g0+O.st+O.k;O.k++;showPageFor(g);refreshWord(g);t.remove();ostat();
+      if(O.k>=O.len){const ok=O.errs<=Math.max(1,Math.floor(O.len/8));addErr(i,ok&&!O.errs?1:0,O.errs?1:0);save();X.att.order=(X.att.order||0)+1;X.pass.order=ok;X.res={ok,html:`<div class="small">${ar(O.len)} كلمة · أخطاء ${ar(O.errs)}</div>`};setTimeout(rr,500)}}
+    else{O.errs++;t.classList.add('wrongo');setTimeout(()=>t.classList.remove('wrongo'),500);ostat()}
+  },
+  pickline:(t)=>{if(!O||O.fin)return;posPick(+t.dataset.li)},
+  acard:(t)=>{
+    const i=+t.dataset.i,want=O.pool[O.k];
+    if(i===want){O.placed.add(i);O.k++;showPageFor(A[i].g0);mountPage(GP[A[i].g0],PV.o);t.remove();
+      if(O.k>=O.pool.length){const ok=O.errs<=1;pool_err(ok);X.att.ayord=(X.att.ayord||0)+1;X.pass.ayord=ok;X.res={ok,html:`<div class="small">أخطاء ${ar(O.errs)}</div>`};setTimeout(rr,500)}}
+    else{O.errs++;t.classList.add('wrongo');setTimeout(()=>t.classList.remove('wrongo'),500)}
+  },
+  mutopt:(t)=>{
+    if(O.pick!==null)return;const k=+t.dataset.k;O.pick=k;const ok=!!O.opts[k].ok;
+    addErr(O.i,ok?1:0,ok?0:1);save();X.att.mut=(X.att.mut||0)+1;X.pass.mut=ok;
+    const conf=O.opts.filter(o=>o.j!==undefined).map(o=>esc(label(o.j))).join('، ');
+    X.res={ok,html:`<div class="small">الصواب: <b class="qt">${esc(O.opts.find(o=>o.ok).t)}</b>${conf?`<br>تشتبه بـ ${conf}`:''}</div>`};rr();
+  },
+  sessDone:()=>{
+    const P=plan();
+    if(X.kind==='new'&&X.count){P.done.sess++;P.done.lastSess=Date.now();if(P.done.sess>=S.set.sess){finalizeNew(P);toast('تم حفظ مقطع اليوم. بارك الله فيك')}}
+    else if(X.kind==='yest'){P.done.yest=true;hist(today()).r+=.5}
+    save();closeOv();
+  },
+  sstep:()=>{X.res=null;advance()},
+  cskipPage:()=>{chainRecord(C.pages[C.idx],null);chainAdvance()},cskipPhase:()=>chainSkipPhase(),fchain:()=>freeChainNext(),wrnext:()=>{chainRecord(WR.p,WR.res.s);chainAdvance()},
+  skipAll:()=>{X.res=null;X.view='final';TY=null;O=null;PV=null;render()},
+  qskip:()=>{Q.skip=true;finishQuiz(false)},
+  finishAll:(t)=>{
+    const v=t.dataset.v,P=plan(),d=today();
+    const touch=p=>{const g=S.pg[p];if(g)g.last=d;else S.pg[p]={last:d,ivl:1,str:2,n:0};hist(d).r+=1};
+    if(v==='new'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='اضغط مرة أخرى للتأكيد';return}
+      if(!P.done.new){P.done.sess=S.set.sess;finalizeNew(P)}}
+    else if(v==='recent')P.recent.forEach(p=>{if(!P.done.pages['r'+p]){P.done.pages['r'+p]=true;touch(p);advanceNew(p,null,d)}});
+    else if(v==='old'){P.old.forEach(p=>{if(!P.done.pages['o'+p]){P.done.pages['o'+p]=true;touch(p)}});oldAdvance(P)}
+    else if(v==='yest'){P.done.yest=true;hist(d).r+=.5}
+    else if(v==='weak')P.done.weak=true;
+    save();render();
+  },
+  startFree:(t)=>startFree(t.dataset.p||ui.frp),
+  fa:(t)=>{const i=+t.dataset.i;if(FR.s[i]!==undefined||FR.all){if(FR.rev.has(i))FR.rev.delete(i);else FR.rev.add(i)}else{FR.cur=i;FR.rev.add(i);FR.fin=false}rr()},
+  fshow:()=>{FR.rev.add(FR.cur);rr()},fmark:(t)=>freeMark(t.dataset.v==='1'),
+  fnav:(t)=>freePage(+t.dataset.v),fall:()=>{FR.all=!FR.all;rr()},
+  sskip:()=>{const st=curStep();if(st==='write'&&TY&&TY.sum)Object.keys(TY.sum.per).forEach(a=>addErr(+a,2,0));X.pass[st]=true;save();X.res=null;advance()},
+  qforgive:()=>qforgive(),
+  /* quiz */
+  qans:(t)=>qans(+t.dataset.k),qnext:()=>qnext(),qretest:()=>qretest(),qlater:()=>qlater(),qdone:()=>finishQuiz(false),
+  ics:async()=>{
+    const d0=today().replace(/-/g,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Muhaffidh//AR','CALSCALE:GREGORIAN'];
+    const ev=(id,time,title,desc)=>{L.push('BEGIN:VEVENT','UID:'+id+'@muhaffidh','DTSTAMP:'+d0+'T000000','DTSTART:'+d0+'T'+time.replace(':','')+'00','DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:'+title,'DESCRIPTION:'+desc,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:PT0M','END:VALARM','END:VEVENT')};
+    const T=S.set.sess;
+    timesArr().forEach((t,k)=>ev('s'+k,t,`جلسة حفظ ${ar(k+1)} من ${ar(T)}`,k===0?'تعلّم المقطع الجديد ثم اختبر حفظك':'اختبر حفظك للمقطع الجديد'));
+    ev('rev',S.set.rtime,'مراجعة القريب والقديم','افتح التطبيق وراجع صفحات اليوم');
+    L.push('END:VCALENDAR');
+    const m=document.getElementById('icsmsg');
+    try{if(typeof claude==='undefined'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='quran-reminders.ics';document.body.appendChild(a);a.click();a.remove();if(m)m.textContent='تم. افتح الملف من تنزيلاتك ليضيف التنبيهات.';return}const dl=await claude.use('downloads');if(!dl)throw{code:'unavailable'};await dl.save({filename:'quran-reminders.ics',data:L.join('\r\n')});if(m)m.textContent='تم. افتح الملف من تنزيلاتك ليضيف التنبيهات.'}
+    catch(e){if(m)m.textContent=(e&&e.code==='declined')?'أُلغي الحفظ.':'تعذر الحفظ من هذا التطبيق. افتح الصفحة في متصفح، أو اطلب من Claude أن يضيف التنبيهات إلى هاتفك.'}
+  },
+  export:()=>{const el=document.getElementById('bk');el.value=JSON.stringify(S);el.select()},
+  copyBk:async()=>{const el=document.getElementById('bk');if(!el.value)el.value=JSON.stringify(S);try{await navigator.clipboard.writeText(el.value);msg('تم النسخ')}catch(e){el.select();msg('حدّد النص وانسخه يدويًا')}},
+  importBk:()=>{try{importState(document.getElementById('bk').value);S.days={};msg('تمت الاستعادة');setTimeout(render,600)}catch(e){msg('النص غير صالح')}},
+  reset:(t)=>{if(t.dataset.sure){S=defState();loadMem();save();ui.tab='today';render()}else{t.dataset.sure=1;t.textContent='اضغط مرة أخرى للتأكيد'}}
+};
+function pool_err(ok){O.pool.forEach(i=>addErr(i,ok?1:0,0));save()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const f=A_[t.dataset.act];if(f)f(t,e)});
+function setPath(path,v){
+  const k=path.split('.');
+  if(k[0]==='ui')ui[k[1]]=v;
+  else if(k[0]==='add')ui.add[k[1]]=v;
+  else if(k[0]==='mv'){ui.sheet[k[1]]=v}
+  else if(k[0]==='set'){if(k[1]==='t')S.set.times[+k[2]]=v;else S.set[k[1]]=v}
+}
+document.addEventListener('change',e=>{
+  const t=e.target,b=t.dataset&&t.dataset.bind;if(!b||b==='bk')return;
+  let v=t.value;
+  if(b==='fr.p'){freePage(+t.value);return}
+  if(b==='rvhint'){R.hint=t.checked;rr();return}
+  if(b==='mv.mark'){ui.sheet.mark=t.checked;return}
+  if(t.type==='number'){v=Math.round(+v);const mn=+t.min,mx=+t.max;if(isNaN(v))v=mn;if(t.min!==''&&v<mn)v=mn;if(t.max!==''&&v>mx)v=mx;t.value=v}
+  else if(/^(add|mv)\.(s|j|af|at|a)$/.test(b))v=+v;
+  setPath(b,v);
+  if(b==='mv.s'){ui.sheet.a=1;render();return}
+  if(b==='add.s'){ui.add.af=1;ui.add.at=1;rr();return}
+  if(b.startsWith('set.')){softReplan();save()}
+  else if(b==='add.pf'||b==='add.pt'){}
+});
+/* ============ boot ============ */
+async function boot(){
+  const r=await fetch('data.json');D=await r.json();prep();
+  S=defState();
+  try{
+    const raw=localStorage.getItem('mhf2');
+    if(raw){const o=JSON.parse(raw);S=Object.assign(defState(),o);S.set=mergeSet(o.set)}
+    else{const r1=localStorage.getItem('mhf1');if(r1){const o=JSON.parse(r1);S=Object.assign(defState(),o,{v:2,days:{},err:{}});S.set=mergeSet(o.set);S.onb=true}}
+  }catch(e){}
+  loadMem();render();
+  try{
+    const user=await claude.use('user'),db=await claude.use('db');
+    if(db&&user){
+      const id=await user.id();dbRef=db.collection('data/users/'+id).doc('state');
+      const snap=await Promise.race([dbRef.get(),new Promise((_,j)=>setTimeout(()=>j(0),10000))]);
+      let d=null;try{d=snap&&(typeof snap.data==='function'?snap.data():snap.data||snap)}catch(e){}
+      if(d&&d.blob){
+        const o=JSON.parse(d.blob);
+        if((o.ts||0)>(S.ts||0)){
+          const old=o.v!==2;S=Object.assign(defState(),o);if(old){S.days={};S.err={};S.v=2;S.onb=true}S.set=mergeSet(o.set);loadMem();
+          try{localStorage.setItem('mhf2',JSON.stringify(S))}catch(e){}
+          if(!ui.ov&&!ui.sheet)render();
+        }else persist();
+      }else if(S.ts)persist();
+    }
+  }catch(e){}
+}
+boot().catch(e=>{root.innerHTML='<p style="padding:30px">تعذر تحميل البيانات. أعد فتح الصفحة.</p>'});
+</script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>0))</script></body></html>
