@@ -1,4 +1,4 @@
-const V='mhf-v4';
+const V='mhf-v5';
 const FILES=['./','index.html','data.json','manifest.webmanifest','icon-192.png','icon-512.png','fonts/thmanyahsans-Bold.woff2','fonts/thmanyahsans-Medium.woff2','fonts/thmanyahserifdisplay-Black.woff2','fonts/thmanyahserifdisplay-Bold.woff2','fonts/thmanyahseriftext-Bold.woff2','fonts/thmanyahseriftext-Regular.woff2'];
 const EXT=/^(fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>0)))).then(()=>self.skipWaiting()))});
