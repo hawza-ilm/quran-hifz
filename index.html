@@ -306,6 +306,19 @@ function mergeGap(){
   const pool=mp.filter(p=>!inNew.has(p)).length;
   return Math.max(4,Math.ceil(pool/Math.max(1,S.set.old)));
 }
+const sessN=P=>S.set.sess+((P&&P.done&&P.done.x)||0);
+/* the new-review box advances a page's schedule only once a day, even if reviewed again */
+function advNew(P,p,s,d){P.done.adv=P.done.adv||{};if(P.done.adv[p])return;P.done.adv[p]=1;advanceNew(p,s,d)}
+/* extra old pages today: take the next half-juz in order, so tomorrow's old review moves on */
+function oldMore(P){
+  const mp=new Set(memPages()),inNew=new Set(Object.keys(S.nw).map(Number)),rs=new Set(P.recent),have=new Set(P.old);
+  const pool=[...mp].filter(p=>!rs.has(p)&&!inNew.has(p)&&!have.has(p));
+  const byB={};pool.forEach(p=>{(byB[blockIdx(p)]=byB[blockIdx(p)]||[]).push(p)});
+  const nb=blocks().length,ptr=P.oldB&&P.oldB.length?P.oldB.at(-1):(S.oldPtr==null?-1:S.oldPtr);
+  const bi=Object.keys(byB).map(Number).sort((a,b)=>((a-ptr-1+nb)%nb)-((b-ptr-1+nb)%nb))[0];
+  if(bi===undefined)return null;
+  P.old=[...new Set(P.old.concat(byB[bi]))].sort((a,b)=>a-b);P.oldB=(P.oldB||[]).concat(bi);return byB[bi];
+}
 function oldAdvance(P){
   if(P.oldB&&P.oldB.length&&P.old.every(p=>P.done.pages['o'+p]))S.oldPtr=P.oldB.at(-1);
 }
@@ -314,7 +327,7 @@ function plan(){
   if(S.days[d]&&S.days[d].v<9){const od=S.days[d].done;delete S.days[d];S.days[d]=genPlan(d);S.days[d].done=od}
   if(!S.days[d]){S.days[d]=genPlan(d);for(const k of Object.keys(S.days))if(diffDays(d,k)>30)delete S.days[k];save()}
   const P=S.days[d];
-  if(P.new&&!P.done.new&&P.done.sess>=S.set.sess&&P.done.sess>0){finalizeNew(P);save()}
+  if(P.new&&!P.done.new&&P.done.sess>=sessN(P)&&P.done.sess>0){finalizeNew(P);save()}
   return P;
 }
 function finalizeNew(P){
@@ -684,7 +697,7 @@ function nextStep(P){
   return{t:'أتممت يومك. بارك الله فيك.',sub:'عُد غدًا بإذن الله.'};
 }
 function viewToday(){
-  const P=plan(),d=new Date(),T=S.set.sess,ts=timesArr();
+  const P=plan(),d=new Date(),T=sessN(P),ts=timesArr().concat(Array(P.done.x||0).fill('إضافية'));
   const dateTxt=d.toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
   const newDone=P.done.new,tasks=[];
   if(P.new)tasks.push(newDone);
@@ -699,17 +712,17 @@ function viewToday(){
   let h=`<div class="stack"><div class="row between"><div><h1>اليوم</h1><div class="muted small">${dateTxt}</div></div>
   <div style="text-align:end"><span class="pill ${streak()?'good':''}">تتابع ${ar(streak())} يوم</span></div></div>
   <div class="card stack hero"><div class="small muted">الخطوة التالية</div><h2 style="margin:0">${ns.t}</h2>${ns.sub?`<div class="small muted">${ns.sub}</div>`:''}${ns.act?`<button class="btn primary" data-act="${ns.act}" ${ns.p?`data-p="${ns.p}"`:''}>${ns.b}</button>`:''}</div>
-  <div class="card"><div class="row between small"><span>تقدم اليوم</span><span>${ar(dn)} من ${ar(tasks.length)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>${adv}`;
+  <div class="card"><div class="row between small"><span>تقدم اليوم</span><span>${ar(dn)} من ${ar(tasks.length)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>${memPages().length?`<div class="card row between"><div><b>⚡ درس مراجعة سريع</b><div class="small muted">تمارين متنوعة من كل ما حفظتَه، تبدأ بما ضعف</div></div><button class="btn" data-act="startRL">ابدأ</button></div>`:''}${adv}`;
   if(P.new){
     const dots=`<div class="row wrap" style="gap:6px">${ts.map((t,k)=>`<span class="pill ${k<P.done.sess?'good':'warn'}" style="${k<P.done.sess?'':k===P.done.sess?'':'opacity:.7'}">${k<P.done.sess?'✓ ':''}<bdi>${ar(k+1)}</bdi> · <bdi>${ar(t)}</bdi></span>`).join('')}</div>`;
     h+=taskBox('new','حفظ جديد',`${rangeLabel(P.new[0],P.new.at(-1))} · نحو ${fmt(sumL(P.new))} سطر · صفحة ${ar(A[P.new[0]].pg)}`,newDone,
       `<button class="btn ${newDone?'':'primary'}" data-act="startNew">${newDone?'عرض':'جلسة'}</button>`,
       `<button class="btn sm" data-act="startLesson">⚡ درس قصير</button><div class="small muted">جلسات اليوم ${ar(P.done.sess)} من ${ar(T)}. كل جلسة تنتهي باختبارات تتأكد من حفظك.</div>${dots}`+
-      (newDone?'':`<div class="row wrap"><button class="btn sm ghost" data-act="finishAll" data-v="new">أنهِ كل جلسات الحفظ</button><button class="btn sm ghost" data-act="moveSheet">غيّر موضع الحفظ</button><button class="btn sm ghost" data-act="chunkMore">زد آية</button><button class="btn sm ghost" data-act="chunkLess">أنقص آية</button></div>`));
+      (newDone?'':`<div class="row wrap"><button class="btn sm" data-act="moreSess">＋ جلسة تحفيظ إضافية</button><button class="btn sm ghost" data-act="finishAll" data-v="new">أنهِ كل جلسات الحفظ</button><button class="btn sm ghost" data-act="moveSheet">غيّر موضع الحفظ</button><button class="btn sm ghost" data-act="chunkMore">زد آية</button><button class="btn sm ghost" data-act="chunkLess">أنقص آية</button></div>`));
   }else h+=taskBox('new','حفظ جديد','لا يوجد ما تحفظه. اختر موضعًا آخر.',false,'',`<button class="btn sm" data-act="moveSheet">اختر موضع الحفظ</button>`);
   if(P.yest.length)h+=taskBox('yest','تثبيت ما حفظته أمس',`${rangeLabel(P.yest[0],P.yest.at(-1))}. اختبار قصير قبل غيره`,P.done.yest,`<button class="btn" data-act="startYest">${P.done.yest?'عرض':'ابدأ'}</button>`,P.done.yest?'':'<button class="btn sm ghost" data-act="finishAll" data-v="yest">أنهِ الكل</button>');
-  if(P.recent.length)h+=taskBox('recent',`مراجعة الجديد · ${ar(P.recent.length)} صفحات`,`صفحات ${pageRanges(P.recent)}. آخر ما حفظتَه قبل صفحتك الحالية، يُراجَع يوميًا. وما يخرج منها يتدرّج إلى القديم بفواصل تتسع (يوم، يومان، ثلاثة…).`,P.recent.every(p=>P.done.pages['r'+p]),P.recent.every(p=>P.done.pages['r'+p])?'':'<button class="btn primary" data-act="startChain" data-v="r">ابدأ</button>',pagesRow(P.recent,dnR,'openR')+(P.recent.every(p=>P.done.pages['r'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="recent">أنهِ كل صفحات القريب</button>'));
-  if(P.old.length)h+=taskBox('old',`مراجعة القديم · ${ar(P.old.length)} صفحات`,`صفحات ${pageRanges(P.old)}. `+(bset.size?`↻ فيها صفحات ضعيفة سابقة تعود لتقوى (${ar(bset.size)})`:'القسم الأولى بالمراجعة وفق ضعفه وبعد عهده'),P.old.every(p=>P.done.pages['o'+p]),P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn primary" data-act="startChain" data-v="o">ابدأ</button>',pagesRow(P.old,dnO,'openO',bset)+(P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="old">أنهِ كل صفحات القديم</button>'));
+  if(P.recent.length)h+=taskBox('recent',`مراجعة الجديد · ${ar(P.recent.length)} صفحات`,`صفحات ${pageRanges(P.recent)}. آخر ما حفظتَه قبل صفحتك الحالية، يُراجَع يوميًا. وما يخرج منها يتدرّج إلى القديم بفواصل تتسع (يوم، يومان، ثلاثة…).`,P.recent.every(p=>P.done.pages['r'+p]),P.recent.every(p=>P.done.pages['r'+p])?'':'<button class="btn primary" data-act="startChain" data-v="r">ابدأ</button>',pagesRow(P.recent,dnR,'openR')+`<div class="row wrap"><button class="btn sm" data-act="tryNew">✍️ جرّب حفظك الجديد</button>${P.recent.every(p=>P.done.pages['r'+p])?'<button class="btn sm" data-act="repeatNew">↻ راجع الجديد مرة أخرى</button>':'<button class="btn sm ghost" data-act="finishAll" data-v="recent">أنهِ كل صفحات القريب</button>'}</div>`);
+  if(P.old.length)h+=taskBox('old',`مراجعة القديم · ${ar(P.old.length)} صفحات`,`صفحات ${pageRanges(P.old)}. `+(bset.size?`↻ فيها صفحات ضعيفة سابقة تعود لتقوى (${ar(bset.size)})`:'القسم الأولى بالمراجعة وفق ضعفه وبعد عهده'),P.old.every(p=>P.done.pages['o'+p]),P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn primary" data-act="startChain" data-v="o">ابدأ</button>',pagesRow(P.old,dnO,'openO',bset)+`<div class="row wrap"><button class="btn sm" data-act="moreOld">＋ زد صفحات القديم</button>${P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="old">أنهِ كل صفحات القديم</button>'}</div>`);
   if(P.weak.length)h+=taskBox('weak','نقاط الضعف',`${ar(P.weak.length)} آيات تعثّرت فيها كثيرًا`,P.done.weak,`<button class="btn" data-act="startWeak">${P.done.weak?'عرض':'ابدأ'}</button>`,P.done.weak?'':'<button class="btn sm ghost" data-act="finishAll" data-v="weak">أنهِ الكل</button>');
   h+=`<button class="btn ghost small" data-act="startFree">قراءة بالإخفاء</button><button class="btn ghost small" data-act="replan">إعادة بناء خطة اليوم</button></div>`;
   return h;
@@ -852,7 +865,7 @@ const scope=()=>{const m=X.meta[X.si];if(!X.over&&m)return m;return{lo:X.gids[0]
 const inSc=g=>{const s=scope();return g>=s.lo&&g<s.hi};
 const fadeLv=()=>{const m=X.meta[X.si];return(!X.over&&m&&m.lv)||[20,40,60,80,100]};
 /* gradual writing: share of words shown as support in each round (first session starts with more help) */
-const wlRounds=()=>X.kind==='new'&&X.count&&X.n===0?[60,30,0]:[30,0];
+const wlRounds=()=>X.kind==='try'?[0]:X.kind==='new'&&X.count&&X.n===0?[60,30,0]:[30,0];
 function startSession(kind){
   const P=plan();let items,steps,count=false,n=0,meta=[],K=1,segs=[];
   if(kind==='new'){
@@ -869,6 +882,14 @@ function startSession(kind){
       K=sg.length;segs=sg;
     }else{steps.push('first');meta.push({k:0,lo:chunkGids(items)[0],hi:chunkGids(items).at(-1)+1,quick:true})}
     steps=steps.concat(['lesson','write'],extrasFor(items,n));
+  }else if(kind==='try'){
+    items=(P.new&&(P.done.sess>0||P.done.new))?P.new:(P.yest.length?P.yest:null);
+    if(!items){toast('لم تحفظ مقدارًا جديدًا لتجرّبه بعد');return}
+    steps=['first','write'];meta=[{k:0,lo:chunkGids(items)[0],hi:chunkGids(items).at(-1)+1,quick:true}];
+  }else if(kind==='rl'){
+    items=rlPick(60);
+    if(items.length<6){toast('احفظ شيئًا أولًا ليتوفر ما يُراجَع');return}
+    steps=['lesson'];
   }else if(kind==='les'){
     items=P.new||(P.yest.length?P.yest:null);if(!items){toast('لا يوجد مقدار حفظ لهذا اليوم');return}steps=['lesson'];
   }else{
@@ -909,8 +930,8 @@ const HINTS={
   mut:()=>`آية لها شبيهة. اختر الكلمات التي تتبع في آيتك.`
 };
 function viewSess(){
-  const nm=X.kind==='les'?'درس قصير':X.kind==='new'?'جلسة حفظ '+(X.count?ar(X.n+1):'للتدريب'):'تثبيت ما حفظته أمس';
-  let h=head(nm,rangeLabel(X.items[0],X.items.at(-1)))+stepBar();
+  const nm=X.kind==='try'?'جرّب حفظك الجديد':X.kind==='rl'?'درس مراجعة سريع':X.kind==='les'?'درس قصير':X.kind==='new'?'جلسة حفظ '+(X.count?ar(X.n+1):'للتدريب'):'تثبيت ما حفظته أمس';
+  let h=head(nm,X.kind==='rl'?'من كل ما حفظتَه':rangeLabel(X.items[0],X.items.at(-1)))+stepBar();
   if(X.view==='final')return h+finalPanel();
   h+='<div class="row">'+((X.si>0||X.over)?'<button class="btn sm ghost" data-act="sback">↩ الخطوة السابقة</button>':'')+'<button class="btn sm ghost" data-act="sstep">تخطَّ هذه الخطوة</button><button class="btn sm ghost" data-act="skipAll">أنهِ كل الخطوات</button></div>';
   const st=curStep();
@@ -943,7 +964,7 @@ function finalPanel(){
   const names=X.steps.filter(s=>s==='write'||s==='cloze'||s==='order'||s==='pos'||s==='ayord'||s==='mut').map(s=>STEPN[s]);
   const P=plan();
   let more='';
-  if(X.kind==='new'&&X.count){const left=S.set.sess-P.done.sess-1;more=left>0?`بقيت ${ar(left)} جلسات اليوم. الجلسة القادمة بعد استراحة، فالتباعد هو ما يثبّت الحفظ.`:'هذه آخر جلسات اليوم. تم حفظ المقطع.'}
+  if(X.kind==='new'&&X.count){const left=sessN(P)-P.done.sess-1;more=left>0?`بقيت ${ar(left)} جلسات اليوم. الجلسة القادمة بعد استراحة، فالتباعد هو ما يثبّت الحفظ.`:'هذه آخر جلسات اليوم. تم حفظ المقطع.'}
   return`<div class="card stack" style="border-color:var(--good)"><h2>أتممت الجلسة ✓</h2><div class="small">اجتزتَ: ${names.join('، ')}.</div><div class="small muted">${more}</div><button class="btn primary" data-act="sessDone">${X.count||X.kind==='yest'?'سجّل الجلسة':'إغلاق'}</button></div>`;
 }
 /* ---- step mounting ---- */
@@ -972,7 +993,7 @@ function remountStep(st){
 }
 function prepO(st){
   if(O||X.init)return;
-  if(st==='lesson'){O=lessonBuild(X.items);O.lesson=1}
+  if(st==='lesson'){O=X.kind==='rl'?rlBuild(X.items):lessonBuild(X.items);O.lesson=1}
   else if(st==='order'){const c=X.items.filter(i=>A[i].n>=4),i=pick(c.length?c:X.items),n=A[i].n,len=Math.min(n,10),s0=n>len?Math.floor(Math.random()*(n-len+1)):0;O={i,st:s0,len,k:0,errs:0,chips:shuffle(range(len)),used:new Set()}}
   else if(st==='pos'){const i=pick(posCand(X.items)),g0=A[i].g0,ls=lineOfG(g0),le=lineOfG(g0+A[i].n-1);O={i,ls,le,qs:ls===le?['s']:['s','e'],q:0,ans:[],fin:false}}
   else if(st==='ayord'){const pool=ayordPool(X.items);O={pool,cards:shuffle(pool),k:0,errs:0,placed:new Set()}}
@@ -1216,7 +1237,7 @@ function chainRecord(p,s){
   if(s!=null)C.res[p]=Math.min(C.res[p]||3,s);
   if(C.pi===C.phases.length-1){
     if(C.res[p]!=null)rate(p,C.res[p],d);else{const g=S.pg[p];if(g)g.last=d;else S.pg[p]={last:d,ivl:1,str:2,n:0}}
-    if(C.key==='r')advanceNew(p,C.res[p]!=null?C.res[p]:null,d);
+    if(C.key==='r')advNew(P,p,C.res[p]!=null?C.res[p]:null,d);
     P.done.pages[C.key+p]=true;hist(d).r+=1;if(C.key==='o')oldAdvance(P);
   }
   save();
@@ -1269,14 +1290,15 @@ function startFree(p){
 }
 function firstOpen(p){return freeAy(p).find(i=>FR.s[i]===undefined)}
 function freePage(p,init){
-  p=Math.max(1,Math.min(604,+p||1));FR.p=p;FR.fin=false;FR.cur=firstOpen(p);if(FR.cur===undefined)FR.cur=null;S.lr=p;save();
+  p=Math.max(1,Math.min(604,+p||1));FR.p=p;FR.fin=false;FR.rw=new Set();FR.cur=firstOpen(p);if(FR.cur===undefined)FR.cur=null;S.lr=p;save();
   if(init)render();else{rr();const o=document.getElementById('ovroot');if(o)o.scrollTop=0}
 }
-function freeStyle(g,i){
+function freeStyle(g,i,k){
   if(!mem[i])return{};
   const s=FR.s[i];
   if(FR.all||FR.rev.has(i))return{c:s===1?'ok':s===0?'bad':'rev',a:'fa'};
-  return{c:(i===FR.cur&&!FR.fin)?'cur':'hid',a:'fa'};
+  if(FR.rw&&FR.rw.has(g))return{c:'rev',a:'fword'};
+  return{c:(i===FR.cur&&!FR.fin)?'cur':'hid',a:'fword'};
 }
 function viewFree(){
   const p=FR.p,ays=freeAy(p),m=ays.length,ok=ays.filter(i=>FR.s[i]===1).length,bad=ays.filter(i=>FR.s[i]===0).length;
@@ -1469,16 +1491,68 @@ function lessonMake(type,i,vocab){
   }
   return null;
 }
+function lessonMake2(type,i,vocab){const e=lessonMake(type,i,vocab);if(e)e.i=i;return e}
 function lessonBuild(items){
   const vocab=lessonVocab(items),want=Math.min(10,Math.max(6,items.length*3)),rank={fill:1,cont:2,arr:3,type:4};
   const order=['fill','cont','arr','type'],q=[];
   let guard=0;
   while(q.length<want&&guard++<80){
-    const e=lessonMake(order[q.length%4],items[guard%items.length],vocab);
+    const e=lessonMake2(order[q.length%4],items[guard%items.length],vocab);
     if(e)q.push(e);
   }
   q.sort((a,b)=>rank[a.t]-rank[b.t]);
   return{q,i:0,total:q.length,right:0,wrong:0,st:'ask',fb:''};
+}
+/* ===== review lesson: drawn from today's review pages, weak ayahs first ===== */
+const first=(i,n)=>A[i].w.slice(0,n).join(' ');
+const last=(i,n)=>A[i].w.slice(-n).join(' ');
+function rlMake(type,i,vocab){
+  const nb=i+1<A.length&&A[i+1].s===A[i].s?i+1:-1;
+  if(type==='next'){
+    if(nb<0)return null;
+    const pool=[];for(let j=Math.max(0,i-12);j<Math.min(A.length,i+13);j++)if(j!==nb&&j!==i&&mem[j])pool.push(j);
+    const d=shuffle(pool).filter(j=>sk(first(j,5))!==sk(first(nb,5))).slice(0,3);if(d.length<2)return null;
+    return{t:'next',i,pre:last(i,8),ans:first(nb,5),opts:shuffle([{t:first(nb,5),ok:true}].concat(d.map(j=>({t:first(j,5),ok:false})))),r:0,q:'اختر بداية الآية التالية'};
+  }
+  if(type==='mutc'){
+    const m=(MUT&&MUT[i])||[];if(!m.length)return null;
+    const [j,len,sI,sO]=pick(m);const need=3,cut=sI+len;
+    const ans=A[i].w.slice(cut,cut+need).join(' ');if(!ans)return null;
+    const ds=m.map(x=>A[x[0]].w.slice(x[3]+x[1],x[3]+x[1]+need).join(' ')).filter(t=>t&&sk(t)!==sk(ans));
+    const uniq=[...new Set(ds)].slice(0,3);if(!uniq.length)return null;
+    return{t:'mutc',i,pre:A[i].w.slice(Math.max(0,cut-6),cut).join(' '),ans,opts:shuffle([{t:ans,ok:true}].concat(uniq.map(t=>({t,ok:false})))),r:0,q:'آيتان متشابهتان: اختر التتمة الصحيحة'};
+  }
+  if(type==='surah'){
+    const a=sName(A[i].s),ds=shuffle(D.s.map((x,k)=>k+1).filter(k=>k!==A[i].s)).slice(0,3).map(k=>sName(k));
+    return{t:'surah',i,pre:first(i,7)+' …',ans:a,opts:shuffle([{t:a,ok:true}].concat(ds.map(t=>({t,ok:false})))),r:0,q:'من أي سورة هذه الآية؟'};
+  }
+  if(type==='page'){
+    const p=A[i].pg,c=new Set([p]);let g=0;while(c.size<4&&g++<30){const x=p+Math.floor(Math.random()*11)-5;if(x>=1&&x<=604)c.add(x)}
+    return{t:'page',i,pre:first(i,7)+' …',ans:String(p),opts:shuffle([...c].map(x=>({t:ar(x),ok:x===p}))),r:0,q:'في أي صفحة من المصحف؟',ansT:ar(p)};
+  }
+  return lessonMake2(type,i,vocab);
+}
+/* ayahs for the all-memorized lesson: weak first, the rest spread at random over everything memorized */
+function rlPick(n){
+  const w=[];for(let i=0;i<N;i++)if(mem[i])w.push({i,w:Math.min(4,S.err[i]?S.err[i].e:0)*1.5+Math.random()*3});
+  return w.sort((a,b)=>b.w-a.w).slice(0,n).map(x=>x.i).sort((a,b)=>a-b);
+}
+function rlBuild(pool){
+  const rank={surah:0,page:1,next:2,cont:3,mutc:3,fill:4,arr:5,type:6},want=10;
+  const w=pool.map(i=>({i,w:1+Math.min(4,(S.err[i]?S.err[i].e:0))*1.5+Math.random()}));
+  const order=w.sort((a,b)=>b.w-a.w).map(x=>x.i).slice(0,Math.max(want*2,20));
+  const vocab=lessonVocab(order);
+  /* difficulty follows the strength of each ayah: weak -> easy recognition, strong -> free recall */
+  const lvl=i=>{const e=S.err[i]?S.err[i].e:0;return e>=2?0:e>0?1:2};
+  const TYPES=[['surah','page','next','fill'],['cont','mutc','fill','next'],['type','arr','mutc','cont']];
+  const q=[],cnt={};let g=0;
+  while(q.length<want&&g<160){
+    const i=order[g%order.length];g++;
+    const ts=shuffle(TYPES[lvl(i)]).sort((x,y)=>(cnt[x]||0)-(cnt[y]||0));
+    for(const t of ts){const e=rlMake(t,i,vocab);if(e){e.lv=lvl(i);q.push(e);cnt[t]=(cnt[t]||0)+1;break}}
+  }
+  q.sort((a,b)=>rank[a.t]-rank[b.t]);
+  return{q,i:0,total:q.length,right:0,wrong:0,st:'ask',fb:'',rl:1};
 }
 const blank=(w,k)=>w.map((x,j)=>j===k?'▢▢▢':x).join(' ');
 function lessonCtl(){
@@ -1487,7 +1561,9 @@ function lessonCtl(){
   const pct=Math.round(L.right/L.total*100);
   let h=`<div class="stk les"><div class="bar"><i style="width:${pct}%"></i></div><div class="small muted">${ar(L.right)} من ${ar(L.total)}${L.wrong?` · أخطاء ${ar(L.wrong)}`:''}</div>`;
   const ask=L.st==='ask';
-  if(e.t==='fill'){
+  if(e.opts&&e.q){
+    h+=`<div class="small">${e.q}</div><div class="card q" dir="rtl" style="font-size:24px">${esc(e.pre)}</div><div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
+  }else if(e.t==='fill'){
     h+=`<div class="small">أكمل الكلمة الناقصة</div><div class="card q" dir="rtl" style="font-size:24px">${esc(blank(e.w,e.k))}</div><div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
   }else if(e.t==='cont'){
     h+=`<div class="small">اختر تتمة العبارة</div><div class="card q" dir="rtl" style="font-size:24px">${esc(e.pre)} …</div><div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
@@ -1499,11 +1575,12 @@ function lessonCtl(){
     if(ask)h+=`<input class="lin" id="lin" dir="rtl" autocomplete="off" autocapitalize="off" placeholder="اكتب الكلمة"><button class="btn primary" data-act="lcheck">تحقق</button>`;
     else h+=`<div class="card q" dir="rtl">${esc(L.typed||'')}</div>`;
   }
-  if(!ask)h+=`<div class="fb ${L.st==='right'?'ok':'no'}"><b>${L.st==='right'?'أحسنت ✓':'الصواب: '+esc(e.t==='arr'?e.w.join(' '):e.ans)}</b></div><button class="btn primary" data-act="lnext">متابعة</button>`;
+  if(!ask)h+=`<div class="fb ${L.st==='right'?'ok':'no'}"><b>${L.st==='right'?'أحسنت ✓':'الصواب: '+esc(e.t==='arr'?e.w.join(' '):(e.ansT||e.ans))}</b></div><button class="btn primary" data-act="lnext">متابعة</button>`;
   return h+'</div>';
 }
 function lessonResult(ok){
   const L=O,e=L.q[L.i];
+  if(e.i!=null&&mem[e.i]&&e.r===0)addErr(e.i,ok?1:0,ok?0:1);save();
   if(ok){L.right++;L.st='right'}
   else{L.wrong++;L.st='wrong';if(e.r<2){const c=Object.assign({},e,{r:e.r+1});
     if(c.t==='arr'){c.got=[];c.bank=shuffle(c.bank)}
@@ -1528,6 +1605,15 @@ const LSA={
   }
 };
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='lin'){e.preventDefault();LSA.lcheck()}});
+/* tapping an ayah number reveals the whole ayah (free reading, hide-reading and first-letter steps) */
+document.addEventListener('click',e=>{
+  const mk=e.target.closest&&e.target.closest('.mw .mk');if(!mk)return;
+  const w=mk.closest('.mw'),i=+w.dataset.i;
+  if(ui.ov==='free'&&FR&&mem[i]&&!FR.chain||ui.ov==='free'&&FR&&mem[i]){e.stopPropagation();e.preventDefault();A_.fa({dataset:{i}});return}
+  if(ui.ov==='sess'&&X&&!X.over&&(curStep()==='fade'||curStep()==='first')){
+    e.stopPropagation();e.preventDefault();for(let k=0;k<A[i].n;k++)X.rev.add(A[i].g0+k);rr();
+  }
+},true);
 /* ============ actions ============ */
 function msg(t){const m=document.getElementById('bkmsg');if(m)m.textContent=t}
 function softReplan(){const d=today(),P=S.days[d];if(P&&!P.done.sess&&!Object.keys(P.done.pages).length&&!P.done.yest&&!P.done.juz&&!P.done.weak)delete S.days[d]}
@@ -1572,6 +1658,12 @@ const A_={
   sread:()=>{X.c++;if(X.c>=repsNow())advance();else rr()},
   ...LSA,
   startLesson:()=>startSession('les'),
+  tryNew:()=>startSession('try'),
+  moreSess:()=>{const P=plan();P.done.x=(P.done.x||0)+1;save();toast('أُضيفت جلسة تحفيظ إلى اليوم');render()},
+  moreOld:()=>{const P=plan(),a=oldMore(P);if(!a){toast('لا توجد صفحات قديمة أخرى');return}save();toast('أُضيفت صفحات '+pageRanges(a)+' إلى القديم، وغدًا يتابع القديم بعدها');render()},
+  repeatNew:()=>{const P=plan();P.recent.forEach(p=>{delete P.done.pages['r'+p]});save();toast('أُعيدت مراجعة الجديد');render()},
+  fword:t=>{const g=+t.dataset.g;FR.rw=FR.rw||new Set();if(FR.rw.has(g))FR.rw.delete(g);else FR.rw.add(g);refreshWord(g)},
+  startRL:()=>startSession('rl'),
   snext:()=>{
     const st=curStep();
     if(st==='fade'&&X.lv<fadeLv().length-1&&!X.res){X.lv++;X.rev=new Set();rr();return}
@@ -1608,7 +1700,7 @@ const A_={
   },
   sessDone:()=>{
     const P=plan();
-    if(X.kind==='new'&&X.count){P.done.sess++;P.done.lastSess=Date.now();if(P.done.sess>=S.set.sess){finalizeNew(P);toast('تم حفظ مقطع اليوم. بارك الله فيك')}}
+    if(X.kind==='new'&&X.count){P.done.sess++;P.done.lastSess=Date.now();if(P.done.sess>=sessN(P)){finalizeNew(P);toast('تم حفظ مقطع اليوم. بارك الله فيك')}}
     else if(X.kind==='yest'){P.done.yest=true;hist(today()).r+=.5}
     save();closeOv();
   },
@@ -1622,7 +1714,7 @@ const A_={
     const touch=p=>{const g=S.pg[p];if(g)g.last=d;else S.pg[p]={last:d,ivl:1,str:2,n:0};hist(d).r+=1};
     if(v==='new'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='اضغط مرة أخرى للتأكيد';return}
       if(!P.done.new){P.done.sess=S.set.sess;finalizeNew(P)}}
-    else if(v==='recent')P.recent.forEach(p=>{if(!P.done.pages['r'+p]){P.done.pages['r'+p]=true;touch(p);advanceNew(p,null,d)}});
+    else if(v==='recent')P.recent.forEach(p=>{if(!P.done.pages['r'+p]){P.done.pages['r'+p]=true;touch(p);advNew(P,p,null,d)}});
     else if(v==='old'){P.old.forEach(p=>{if(!P.done.pages['o'+p]){P.done.pages['o'+p]=true;touch(p)}});oldAdvance(P)}
     else if(v==='yest'){P.done.yest=true;hist(d).r+=.5}
     else if(v==='weak')P.done.weak=true;
