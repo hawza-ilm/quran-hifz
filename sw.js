@@ -1,11 +1,11 @@
 /* غيّر هذا الرقم عند كل تحديث للتطبيق (index.html أو data.json أو الخطوط) */
-const CACHE_VERSION = 'mhf-v23';
+const CACHE_VERSION = 'mhf-v24';
 
 const FONTS = [
   'thmanyahsans-Bold', 'thmanyahsans-Medium',
   'thmanyahserifdisplay-Black', 'thmanyahserifdisplay-Bold',
   'thmanyahseriftext-Bold', 'thmanyahseriftext-Regular'
-].map(function (f) { return './fonts/' + f + '.woff2'; });
+].map(function (f) { return './' + f + '.woff2'; }); /* تم إزالة مجلد fonts هنا */
 
 const FILES = [
   './', './index.html', './data.json', './manifest.webmanifest',
@@ -20,7 +20,6 @@ function notify(status, message) {
   });
 }
 
-/* ملفات تُجلَب من الشبكة أولًا (حتى لا تبقى قديمة) */
 function isFresh(url) {
   var p = url.pathname;
   return p.endsWith('/') || p.endsWith('/index.html') || p.endsWith('/data.json');
@@ -31,7 +30,6 @@ self.addEventListener('install', function (e) {
     await notify('loading', 'جاري التحميل');
     try {
       const c = await caches.open(CACHE_VERSION);
-      /* أي فشل (ومنه data.json) يُسقط التثبيت ويظهر الخطأ */
       await c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
       if (!(await c.match('./data.json'))) throw new Error('data.json missing');
       await notify('ok', 'تم التخزين بنجاح');
@@ -59,7 +57,6 @@ self.addEventListener('fetch', function (e) {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate' || isFresh(url)) {
-    /* الشبكة أولًا، وعند الفشل (بلا إنترنت) النسخة المخزّنة */
     e.respondWith(
       fetch(req, { cache: 'no-cache' }).then(function (r) {
         if (r && r.ok) {
@@ -67,7 +64,6 @@ self.addEventListener('fetch', function (e) {
           e.waitUntil(caches.open(CACHE_VERSION).then(function (c) {
             var key = req.mode === 'navigate' ? './index.html' : req;
             return c.put(key, copy).then(function () {
-              /* حدّث data.json مع index.html لئلا يختلف إصدارهما */
               if (req.mode === 'navigate') return c.add(new Request('./data.json', { cache: 'reload' })).catch(function () {});
             });
           }));
@@ -82,7 +78,6 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  /* باقي الملفات (خطوط، أيقونات): الكاش أولًا */
   e.respondWith(
     caches.match(req).then(function (m) {
       return m || fetch(req).then(function (r) {
