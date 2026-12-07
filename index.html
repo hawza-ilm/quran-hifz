@@ -313,14 +313,17 @@ const sessN=P=>S.set.sess+((P&&P.done&&P.done.x)||0);
 /* the new-review box advances a page's schedule only once a day, even if reviewed again */
 function advNew(P,p,s,d){P.done.adv=P.done.adv||{};if(P.done.adv[p])return;P.done.adv[p]=1;advanceNew(p,s,d)}
 /* extra old pages today: take the next half-juz in order, so tomorrow's old review moves on */
-function oldMore(P){
+function oldMore(P,want){
   const mp=new Set(memPages()),inNew=new Set(Object.keys(S.nw).map(Number)),rs=new Set(P.recent),have=new Set(P.old);
   const pool=[...mp].filter(p=>!rs.has(p)&&!inNew.has(p)&&!have.has(p));
   const byB={};pool.forEach(p=>{(byB[blockIdx(p)]=byB[blockIdx(p)]||[]).push(p)});
   const nb=blocks().length,ptr=P.oldB&&P.oldB.length?P.oldB.at(-1):(S.oldPtr==null?-1:S.oldPtr);
   const bi=Object.keys(byB).map(Number).sort((a,b)=>((a-ptr-1+nb)%nb)-((b-ptr-1+nb)%nb))[0];
   if(bi===undefined)return null;
-  P.old=[...new Set(P.old.concat(byB[bi]))].sort((a,b)=>a-b);P.oldB=(P.oldB||[]).concat(bi);return byB[bi];
+  const all=byB[bi].slice().sort((a,b)=>a-b),take=want>0?all.slice(0,want):all;
+  P.old=[...new Set(P.old.concat(take))].sort((a,b)=>a-b);
+  if(take.length>=all.length)P.oldB=(P.oldB||[]).concat(bi);
+  return take;
 }
 function oldAdvance(P){
   if(P.oldB&&P.oldB.length&&P.old.every(p=>P.done.pages['o'+p]))S.oldPtr=P.oldB.at(-1);
@@ -437,10 +440,10 @@ function showPageFor(g){if(!PV)return;const p=GP[g];if(p!==PV.p)mountPage(p,PV.o
 function scrollToWord(g){
   const el=document.querySelector('#pv .mw[data-g="'+g+'"]');if(!el)return;
   const v=window.visualViewport,vh=v?v.height:innerHeight,top=v?v.offsetTop:0,r=el.getBoundingClientRect();
-  if(r.bottom>top+vh-150||r.top<top+90){const sc=document.getElementById('ovroot')||document.scrollingElement;sc.scrollBy({top:r.top-(top+vh*.3),behavior:'smooth'})}
+  if(r.bottom>top+vh-200||r.top<top+110){const sc=document.getElementById('ovroot')||document.scrollingElement;sc.scrollBy({top:r.top-(top+vh*.22),behavior:'auto'})}
 }
 function kbUpdate(){const v=window.visualViewport;if(!v)return;document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-v.height-v.offsetTop)+'px')}
-if(window.visualViewport){visualViewport.addEventListener('resize',kbUpdate);visualViewport.addEventListener('scroll',kbUpdate)}
+let kbT;if(window.visualViewport){visualViewport.addEventListener('resize',()=>{kbUpdate();clearTimeout(kbT);kbT=setTimeout(()=>{if(TY&&!TY.done)tyGo()},250)});visualViewport.addEventListener('scroll',kbUpdate)}
 function firstGlyph(tok){const m=tok.match(/^[^ؐ-ًؚ-ٰٟۖ-ۭ\s][ؐ-ًؚ-ٰٟۖ-ۭ]*/);return m?m[0]:tok.slice(0,1)}
 function hiddenSet(gs,level,seed){
   let s=seed*9301+49297;const r=()=>{s=(s*9301+49297)%233280;return s/233280};
@@ -465,8 +468,10 @@ function tyInit(cfg){
 /* words shown as support (gradual writing): they fill themselves in, the user types only the missing ones */
 function tyAuto(){
   if(!TY.pre||TY.mode!=='test')return;
+  const st0=TY.typed.length;
   while(TY.typed.length<TY.E.length&&TY.pre.has(TY.typed.length)){TY.auto.add(TY.typed.length);TY.typed.push(TY.E[TY.typed.length].t)}
   TY.k=TY.typed.length;
+  TY.run=TY.typed.slice(st0).map(x=>x);TY.rp=0;
 }
 /* live correctness while typing: aligned against the expected words */
 function tyLive(){
@@ -511,6 +516,14 @@ function tyStatus(){
 function tySubmit(w){
   if(!TY||TY.done||!w)return;
   if(TY.mode==='test'&&TY.edit!=null){tyApplyEdit(w);return}
+  if(TY.mode==='learn'&&TY.fol&&TY.runK!==TY.k){TY.run=TY.fol[TY.k]||[];TY.rp=0;TY.runK=TY.k}
+  if(TY.run&&TY.rp<TY.run.length){
+    const ex=TY.E[TY.k],ok=c=>c==='ok'||c==='typo';
+    if(!(ex&&ok(cls(w,ex.t)))){
+      const j=TY.run.findIndex((t,x)=>x>=TY.rp&&ok(cls(w,t)));
+      if(j>=0){TY.rp=j+1;const s=$('#tystat');if(s){s.textContent='هذه الكلمة ظاهرة أصلًا، تجاهلتُها ✓';setTimeout(tyStatus,1400)}return}
+    }
+  }
   const prev=TY.E[TY.k];
   if(TY.mode==='learn'){
     const e=TY.E[TY.k];if(!e)return;
@@ -688,8 +701,10 @@ function viewOnb(){return`<div class="stack" style="padding-top:20px">
 <button class="btn primary" data-act="onbManual">أحدد محفوظاتي بنفسي</button>
 <button class="btn ghost" data-act="onbEmpty">أبدأ من الصفر</button>
 <p class="small muted">يمكنك تعديل المحفوظات والإعدادات لاحقًا.</p></div>${INFO}</div>`}
+let EST={};
 function taskBox(key,title,sub,done,btn,extra=''){
-  return`<div class="card task"><div class="top"><div class="dot ${done?'done':''}">${done?'✓':''}</div><div class="grow"><h3>${title}</h3><div class="small muted">${sub}</div></div>${btn||''}</div>${extra}</div>`}
+  const et=spent(key)>=5?`<div class="small" style="color:var(--ac,#0a7a5a)">⏱ الوقت المستغرق اليوم: ${fmtD(spent(key))}</div>`:'';
+  return`<div class="card task"><div class="top"><div class="dot ${done?'done':''}">${done?'✓':''}</div><div class="grow"><h3>${title}</h3><div class="small muted">${sub}</div>${et}</div>${btn||''}</div>${extra}</div>`}
 function pagesRow(list,done,act,mark){return`<div class="pages">${list.map(p=>`<button class="pg ${done[p]?'done':''}" data-act="${act}" data-p="${p}">${ar(p)}${mark&&mark.has(p)?' ↻':''}</button>`).join('')}</div>`}
 function nextStep(P){
   const T=S.set.sess,ts=timesArr(),sess=P.done.sess;
@@ -718,7 +733,7 @@ function viewToday(){
   let h=`<div class="stack"><div class="row between"><div><h1>اليوم</h1><div class="muted small">${dateTxt}</div></div>
   <div style="text-align:end"><span class="pill ${streak()?'good':''}">تتابع ${ar(streak())} يوم</span></div></div>
   <div class="card stack hero"><div class="small muted">الخطوة التالية</div><h2 style="margin:0">${ns.t}</h2>${ns.sub?`<div class="small muted">${ns.sub}</div>`:''}${ns.act?`<button class="btn primary" data-act="${ns.act}" ${ns.p?`data-p="${ns.p}"`:''}>${ns.b}</button>`:''}</div>
-  ${resumeCard()}<div class="card"><div class="row between small"><span>تقدم اليوم</span><span>${ar(dn)} من ${ar(tasks.length)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>${memPages().length?`<div class="card row between"><div><b>⚡ درس مراجعة سريع</b><div class="small muted">تمارين متنوعة من كل ما حفظتَه، تبدأ بما ضعف</div></div><button class="btn" data-act="startRL">ابدأ</button></div>`:''}${adv}`;
+  ${resumeCard()}<div class="card"><div class="row between small"><span>تقدم اليوم${spentAll()>=5?` · ⏱ ${fmtD(spentAll())}`:''}</span><span>${ar(dn)} من ${ar(tasks.length)}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>${memPages().length?`<div class="card row between"><div><b>⚡ درس مراجعة سريع</b><div class="small muted">تمارين متنوعة من كل ما حفظتَه، تبدأ بما ضعف</div></div><button class="btn" data-act="startRL">ابدأ</button></div>`:''}${adv}`;
   if(P.new){
     const dots=`<div class="row wrap" style="gap:6px">${ts.map((t,k)=>`<span class="pill ${k<P.done.sess?'good':'warn'}" style="${k<P.done.sess?'':k===P.done.sess?'':'opacity:.7'}">${k<P.done.sess?'✓ ':''}<bdi>${ar(k+1)}</bdi> · <bdi>${ar(t)}</bdi></span>`).join('')}</div>`;
     h+=taskBox('new','حفظ جديد',`${rangeLabel(P.new[0],P.new.at(-1))} · نحو ${fmt(sumL(P.new))} سطر · صفحة ${ar(A[P.new[0]].pg)}`,newDone,
@@ -729,7 +744,7 @@ function viewToday(){
   if(PR)h+=taskBox('pre','قراءة المقدار القادم (اختياري)',`صفحات ${pageRanges(PR.pages)}. ما لم تحفظه من صفحة الحفظ ثم ${ar(PR.N)} صفحات بعدها`,!!P.done.pre,`<button class="btn ${P.done.pre?'':'primary'}" data-act="startPre">${P.done.pre?'اقرأ مرة أخرى':'ابدأ'}</button>`);
   if(P.yest.length)h+=taskBox('yest','تثبيت ما حفظته أمس',`${rangeLabel(P.yest[0],P.yest.at(-1))}. اختبار قصير قبل غيره`,P.done.yest,`<button class="btn" data-act="startYest">${P.done.yest?'عرض':'ابدأ'}</button>`,P.done.yest?'':'<button class="btn sm ghost" data-act="finishAll" data-v="yest">أنهِ الكل</button>');
   if(P.recent.length)h+=taskBox('recent',`مراجعة الجديد · ${ar(P.recent.length)} صفحات`,`صفحات ${pageRanges(P.recent)}. آخر ما حفظتَه قبل صفحتك الحالية، يُراجَع يوميًا. وما يخرج منها يتدرّج إلى القديم بفواصل تتسع (يوم، يومان، ثلاثة…).`,P.recent.every(p=>P.done.pages['r'+p]),P.recent.every(p=>P.done.pages['r'+p])?'':'<button class="btn primary" data-act="startChain" data-v="r">ابدأ</button>',pagesRow(P.recent,dnR,'openR')+`<div class="row wrap"><button class="btn sm" data-act="tryNew">✍️ جرّب حفظك الجديد</button>${P.recent.every(p=>P.done.pages['r'+p])?'<button class="btn sm" data-act="repeatNew">↻ راجع الجديد مرة أخرى</button>':'<button class="btn sm ghost" data-act="finishAll" data-v="recent">أنهِ كل صفحات القريب</button>'}</div>`);
-  if(P.old.length)h+=taskBox('old',`مراجعة القديم · ${ar(P.old.length)} صفحات`,`صفحات ${pageRanges(P.old)}. `+(bset.size?`↻ فيها صفحات ضعيفة سابقة تعود لتقوى (${ar(bset.size)})`:'القسم الأولى بالمراجعة وفق ضعفه وبعد عهده'),P.old.every(p=>P.done.pages['o'+p]),P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn primary" data-act="startChain" data-v="o">ابدأ</button>',pagesRow(P.old,dnO,'openO',bset)+`<div class="row wrap"><span class="row" style="gap:4px"><input type="number" id="moN" min="1" max="60" value="5" style="width:64px" aria-label="عدد الصفحات"><button class="btn sm" data-act="moreOld">＋ زد صفحات القديم</button></span>${P.old.every(p=>P.done.pages['o'+p])?'<button class="btn sm" data-act="repeatOld">↻ راجع القديم مرة أخرى</button>':''}${P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="old">أنهِ كل صفحات القديم</button>'}</div>`);
+  if(P.old.length)h+=taskBox('old',`مراجعة القديم · ${ar(P.old.length)} صفحات`,`صفحات ${pageRanges(P.old)}. `+(bset.size?`↻ فيها صفحات ضعيفة سابقة تعود لتقوى (${ar(bset.size)})`:'القسم الأولى بالمراجعة وفق ضعفه وبعد عهده'),P.old.every(p=>P.done.pages['o'+p]),P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn primary" data-act="startChain" data-v="o">ابدأ</button>',pagesRow(P.old,dnO,'openO',bset)+`<div class="row wrap"><span class="row" style="gap:4px"><input type="number" id="moN" min="1" max="200" value="1" style="width:64px" aria-label="عدد الصفحات"><button class="btn sm" data-act="moreOld">＋ زد صفحات القديم</button></span>${P.old.every(p=>P.done.pages['o'+p])?'<button class="btn sm" data-act="repeatOld">↻ راجع القديم مرة أخرى</button>':''}${P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="old">أنهِ كل صفحات القديم</button>'}</div>`);
   if(P.weak.length)h+=taskBox('weak','نقاط الضعف',`${ar(P.weak.length)} آيات تعثّرت فيها كثيرًا`,P.done.weak,`<button class="btn" data-act="startWeak">${P.done.weak?'عرض':'ابدأ'}</button>`,P.done.weak?'':'<button class="btn sm ghost" data-act="finishAll" data-v="weak">أنهِ الكل</button>');
   h+=`<button class="btn ghost small" data-act="startFree">قراءة بالإخفاء</button><button class="btn ghost small" data-act="replan">إعادة بناء خطة اليوم</button></div>`;
   return h;
@@ -922,8 +937,8 @@ function stepBar(){
     h+=`<div class="chips">${ks.map(k=>`<span class="chip ${cm&&cm.k===k&&!X.over?'on':learn.find(x=>x.m.k===k).k<X.si&&!(cm&&cm.k===k)?'done':''}">مقطع ${ar(k+1)}</span>`).join('')}</div>`;
   }
   const rest=X.K>1?X.steps.map((s,k)=>({s,k})).filter(x=>!(X.meta[x.k]&&!X.meta[x.k].quick)):X.steps.map((s,k)=>({s,k}));
-  h+=`<div class="chips">${rest.map(x=>`<span class="chip ${x.k===X.si&&!X.over?'on':x.k<X.si?'done':''}">${STEPN[x.s]}${x.k>=X.si?` · ${fmtT(stepSec(x.k))}`:''}</span>`).join('')}</div>`;
-  const ti=timeInfo();h+=`<div class="small muted">المتبقي من الجلسة ${fmtT(ti.rest)} (تقدير من سرعتك)</div>`;
+  h+=`<div class="chips">${rest.map(x=>`<span class="chip ${x.k===X.si&&!X.over?'on':x.k<X.si?'done':''}">${STEPN[x.s]}</span>`).join('')}</div>`;
+  {const tk=taskKey();if(tk&&spent(tk)>=5)h+=`<div class="small muted">⏱ الوقت المستغرق اليوم في هذه المهمة: ${fmtD(spent(tk))}</div>`}
   return h;
 }
 function pgNav(){return X.pages.length>1?`<div class="row small">${X.pages.map(p=>`<button class="btn sm" data-act="spg" data-p="${p}">صفحة ${ar(p)}</button>`).join('')}</div>`:''}
@@ -955,7 +970,7 @@ function viewSess(){
   if(X.res)return h+resPanel(st);
   return h+ctl(st);
 }
-const inputBar=(learn)=>`<div style="height:120px"></div><div class="ibar"><div class="row between"><span class="small muted" id="tystat"></span><span class="row"><button class="btn sm" data-act="vdict" id="vdictb">🎙 إملاء</button>${learn?`<button class="btn sm" data-act="tyhint">تلميح</button><button class="btn sm" data-act="tyskip">أرِني</button>`:`<button class="btn sm" data-act="tyback">تراجع</button><button class="btn sm primary" data-act="tydone">انتهيت</button>`}</span></div><input id="wi" dir="rtl" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="اكتب الكلمة ثم مسافة"></div>`;
+const inputBar=(learn)=>`<div style="height:55vh"></div><div class="ibar"><div class="row between"><span class="small muted" id="tystat"></span><span class="row"><button class="btn sm" data-act="vdict" id="vdictb">🎙 إملاء</button>${learn?`<button class="btn sm" data-act="tyhint">تلميح</button><button class="btn sm" data-act="tyskip">أرِني</button>`:`<button class="btn sm" data-act="tyback">تراجع</button><button class="btn sm primary" data-act="tydone">انتهيت</button>`}</span></div><input id="wi" dir="rtl" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="اكتب الكلمة ثم مسافة"></div>`;
 function ctl(st){
   if(st==='read')return`<div class="card stack"><div>القراءات: <b>${ar(X.c)}</b> من ${ar(repsNow())}</div><button class="btn primary" data-act="sread">قرأتُها</button></div>`;
   if(st==='fade'){const L=fadeLv();return`<div class="card stack"><div class="small">المرحلة ${ar(X.lv+1)} من ${ar(L.length)} · يُخفى ${ar(L[X.lv])}٪ من الكلمات</div><div class="row"><button class="btn grow" data-act="reshuffle">اخلط الإخفاء</button><button class="btn primary grow" data-act="snext">${X.lv>=L.length-1?'تابع':'المرحلة التالية'}</button></div></div>`}
@@ -1024,14 +1039,15 @@ function initStep(st){
       const el=E.filter(e=>cnt[e.g]===1&&sk(e.t).length>=3);
       const want=Math.min(el.length,Math.max(4,Math.min(15,Math.round(E.length*.3))));
       const step=el.length/want;const sel=[];for(let k=0;k<want;k++)sel.push(el[Math.min(el.length-1,Math.floor(k*step+Math.random()*step))]);
-      E=[...new Set(sel)].sort((a,b)=>a.g-b.g);
+      const full=E.slice();E=[...new Set(sel)].sort((a,b)=>a.g-b.g);
+      var fol=[];let a0=0;E.forEach((e,k)=>{const ix=full.indexOf(e);fol.push(full.slice(a0,ix).map(x=>x.t));a0=ix+1});fol.push(full.slice(a0).map(x=>x.t));
     }
     let pre=null;
     if(st==='write'&&!X.over&&E.length>=6){
       const pc=wlRounds()[X.wl||0];
       if(pc>0){const ids=E.map((e,ix)=>ix),hid=hiddenSet(ids,100-pc,X.seed+7*(X.wl||0)+3);pre=new Set(ids.filter(x=>!hid.has(x)))}
     }
-    tyInit({E,mode:st==='write'?'test':'learn',chunk:X.chunk,pre,onDone:sm=>tyDone(st,sm)});
+    tyInit({E,mode:st==='write'?'test':'learn',chunk:X.chunk,pre,onDone:sm=>tyDone(st,sm)});if(st==='cloze')TY.fol=fol;
     mountPage(GP[E[0].g],{st:TY.style});tyGo();return;
   }
   if(st==='order'){
@@ -1269,7 +1285,7 @@ function chainSkipPhase(){
   C.pi++;
   if(C.pi<C.phases.length){C.idx=0;chainPage()}else{clearResume();closeOv()}
 }
-const chainBar=()=>C?`<div class="row"><button class="btn sm ghost" data-act="cskipPage">تخطَّ هذه الصفحة</button><button class="btn sm ghost" data-act="cskipPhase">تخطَّ هذه المرحلة كلها</button></div>`:'';
+const chainBar=()=>C?`<div class="row">${C.idx>0||C.pi>0?'<button class="btn sm ghost" data-act="cback">↩ رجوع</button>':''}<button class="btn sm ghost" data-act="cskipPage">تخطَّ هذه الصفحة</button><button class="btn sm ghost" data-act="cskipPhase">تخطَّ هذه المرحلة كلها</button></div>`:'';
 const chainSub=()=>C?`${C.phases[C.pi]==='read'?'قراءة بالإخفاء':C.phases[C.pi]==='write'?'كتابة':'اختبارات'} · صفحة ${ar(C.idx+1)} من ${ar(C.pages.length)} · المرحلة ${ar(C.pi+1)} من ${ar(C.phases.length)}`:'';
 /* ---- writing phase: a short in-page typing test on the first ayah of the page, then one more position ---- */
 function wrStart(p){
@@ -1320,7 +1336,7 @@ function viewFree(){
   let h=head('قراءة بالإخفاء',FR.chain?chainSub():`صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))}`);
   if(FR.chain)h+=chainBar();
   else h+=`<div class="pgnav"><button class="btn sm" data-act="fnav" data-v="${p+1}" ${p>=604?'disabled':''}>التالية</button><label class="row" style="flex-direction:row;gap:6px;color:var(--muted)">صفحة<input type="number" min="1" max="604" value="${p}" data-bind="fr.p" style="width:78px;text-align:center"></label><button class="btn sm" data-act="fnav" data-v="${p-1}" ${p<=1?'disabled':''}>السابقة</button></div>`;
-  h+=`<div class="row between"><button class="btn sm" data-act="fall">${FR.all?'أخفِ الكل':'أظهر الكل'}</button><span class="small muted">حفظتُ ${ar(ok)} · نسيتُ ${ar(bad)} · من ${ar(m)}</span></div><div id="pv"></div>`;
+  h+=`<div class="row between"><span class="row"><button class="btn sm" data-act="fall">${FR.all?'أخفِ الكل':'أظهر الكل'}</button>${FR.hist&&FR.hist.some(x=>x.p===FR.p)?'<button class="btn sm" data-act="fundo">↩ تراجع عن آخر تقييم</button>':''}</span><span class="small muted">حفظتُ ${ar(ok)} · نسيتُ ${ar(bad)} · من ${ar(m)}</span></div><div id="pv"></div>`;
   let bar;
   if(!m)bar='<div class="small muted">لا آيات محفوظة في هذه الصفحة، فهي للقراءة فقط.</div>';
   else if(FR.fin||FR.cur==null){
@@ -1337,11 +1353,30 @@ function mountFree(){
 }
 function freeMark(ok){
   const i=FR.cur;if(i==null)return;
+  (FR.hist=FR.hist||[]).push({i,p:FR.p,e:S.err[i]?Object.assign({},S.err[i]):null});
   FR.s[i]=ok?1:0;addErr(i,ok?1:0,ok?0:1);save();
   const nx=firstOpen(FR.p);
   if(nx===undefined){FR.cur=null;freeDone()}else FR.cur=nx;
   rr();
 }
+function freeUndo(){
+  if(!FR||!FR.hist)return;
+  let k=FR.hist.length-1;while(k>=0&&FR.hist[k].p!==FR.p)k--;
+  if(k<0)return;
+  const h=FR.hist.splice(k,1)[0];
+  if(h.e)S.err[h.i]=h.e;else delete S.err[h.i];
+  delete FR.s[h.i];FR.done[FR.p]=0;FR.fin=false;FR.cur=h.i;FR.rev.add(h.i);save();rr();
+}
+function freeKey(plus){
+  if(!FR||FR.all||FR.cur==null||FR.fin)return;
+  if(plus){if(!FR.rev.has(FR.cur)){FR.rev.add(FR.cur);rr()}else freeMark(true)}
+  else{FR.rev.add(FR.cur);freeMark(false)}
+}
+document.addEventListener('keydown',e=>{
+  if(ui.ov!=='free'||!FR||(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)))return;
+  const up=['+','=','AudioVolumeUp','ArrowUp'].includes(e.key),dn=['-','_','AudioVolumeDown','ArrowDown'].includes(e.key);
+  if(up||dn){e.preventDefault();freeKey(up)}
+});
 function freeDone(){
   const p=FR.p;FR.fin=true;if(FR.done[p])return;FR.done[p]=1;
   const ays=freeAy(p),m=ays.length,f=ays.filter(i=>FR.s[i]===0).length,g=S.pg[p],d=today();
@@ -1712,36 +1747,70 @@ function stepRecord(){
   t.s+=dt;t.w+=W;t.n++;if(t.n>10){t.s*=.8;t.w*=.8;t.n=8}
 }
 const KN={new:'جلسة حفظ',try:'تجربة الحفظ الجديد',rl:'درس مراجعة سريع',les:'درس قصير',yest:'تثبيت ما حُفظ أمس'};
+function lsnap(){
+  const st=X&&X.steps[X.si];
+  if(!X||X.over||!O||!O.q||!(st==='lesson'||st==='link'))return null;
+  try{return JSON.parse(JSON.stringify(O))}catch(e){return null}
+}
+function putResume(k,v){S.resumes=S.resumes||{};S.resumes[k]=v;save()}
 function saveResume(){
-  if(!X||X.view==='final'){return}
-  S.resume={t:'s',day:today(),ts:Date.now(),kind:X.kind,items:X.items,count:X.count,n:X.n,steps:X.steps,meta:X.meta,K:X.K,segs:X.segs,si:X.si,pass:X.pass,seed:X.seed};
-  save();
+  if(!X||X.view==='final')return;
+  putResume('s:'+X.kind,{t:'s',day:today(),ts:Date.now(),kind:X.kind,items:X.items,count:X.count,n:X.n,steps:X.steps,meta:X.meta,K:X.K,segs:X.segs,si:X.si,pass:X.pass,seed:X.seed,lo:lsnap()});
 }
 function saveResumeChain(){
   if(!C)return;
-  S.resume={t:'c',day:today(),ts:Date.now(),key:C.key,pages:C.pages,phases:C.phases,pi:C.pi,idx:C.idx,res:C.res};save();
+  putResume('c:'+C.key,{t:'c',day:today(),ts:Date.now(),key:C.key,pages:C.pages,phases:C.phases,pi:C.pi,idx:C.idx,res:C.res});
 }
-function clearResume(){if(S.resume){delete S.resume;save()}}
-function resumeOk(){const r=S.resume;return r&&r.day===today()?r:null}
+function clearResume(k){
+  if(!S.resumes)return;
+  if(!k)k=X&&X.kind?'s:'+X.kind:C?'c:'+C.key:null;
+  if(k&&S.resumes[k]){delete S.resumes[k];save()}
+}
+function resumeList(){
+  const R=S.resumes||{},d=today();
+  return Object.entries(R).filter(([k,r])=>r.day===d).sort((a,b)=>b[1].ts-a[1].ts);
+}
 function resumeLabel(r){
   if(r.t==='c')return`مراجعة ${r.key==='r'?'الجديد':'القديم'} · صفحة ${ar(r.idx+1)} من ${ar(r.pages.length)} · المرحلة ${ar(r.pi+1)} من ${ar(r.phases.length)}`;
   return`${KN[r.kind]||'جلسة'} · الخطوة ${ar(r.si+1)} من ${ar(r.steps.length)} (${STEPN[r.steps[r.si]]||''})`;
 }
-function resumeGo(){
-  const r=resumeOk();if(!r)return;
+function resumeGo(k){
+  const r=(S.resumes||{})[k];if(!r)return;
   if(r.t==='c'){
     C={key:r.key,pages:r.pages,phases:r.phases,pi:r.pi,idx:r.idx,res:r.res||{}};FR=null;WR=null;TY=null;PV=null;chainPage();return;
   }
-  if(!r.items.length||r.items.some(i=>i>=A.length)){clearResume();toast('تعذّر استئناف الجلسة');return}
+  if(!r.items.length||r.items.some(i=>i>=A.length)){clearResume(k);toast('تعذّر استئناف الجلسة');return}
   const items=r.items;
   X={kind:r.kind,items,count:r.count,n:r.n,steps:r.steps,meta:r.meta,K:r.K,segs:r.segs||[],si:Math.min(r.si,r.steps.length-1),over:null,init:false,view:'step',res:null,att:{},pass:r.pass||{},c:0,lv:0,seed:r.seed,rev:new Set(),gids:chunkGids(items),pages:pagesOf(items),chunk:new Set(items)};
-  X.gs=new Set(X.gids);X.t0=Date.now();TY=null;O=null;PV=null;ui.ov='sess';render();
+  X.gs=new Set(X.gids);X.t0=Date.now();TY=null;O=r.lo||null;PV=null;ui.ov='sess';render();
 }
-const RSA={resume:()=>resumeGo(),dropResume:()=>{clearResume();render()}};
+const RSA={resume:e=>resumeGo(e.dataset.k),dropResume:e=>{clearResume(e.dataset.k);render()}};
 function resumeCard(){
-  const r=resumeOk();if(!r)return'';
-  return`<div class="card stack" style="border-color:var(--ac,#0a7a5a)"><b>↩ تابع من حيث توقفت</b><div class="small muted">${resumeLabel(r)}</div><div class="row"><button class="btn primary" data-act="resume">تابع</button><button class="btn sm ghost" data-act="dropResume">تجاهل</button></div></div>`;
+  return resumeList().map(([k,r])=>`<div class="card stack" style="border-color:var(--ac,#0a7a5a)"><b>↩ تابع من حيث توقفت</b><div class="small muted">${resumeLabel(r)}</div><div class="row"><button class="btn primary" data-act="resume" data-k="${k}">تابع</button><button class="btn sm ghost" data-act="dropResume" data-k="${k}">تجاهل</button></div></div>`).join('');
 }
+
+/* ===== time actually spent per task, counted only while the person is active ===== */
+const fmtD=s=>s<60?ar(Math.max(1,Math.round(s)))+' ث':ar(Math.round(s/60))+' د';
+let lastAct=Date.now();
+['pointerdown','keydown','input','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},true));
+function taskKey(){
+  if(X&&ui.ov==='sess')return X.kind==='yest'?'yest':(X.kind==='new'||X.kind==='try'||X.kind==='les')?'new':'rl';
+  if(ui.ov==='pre')return'pre';
+  if(Q&&Q.kind==='weak')return'weak';
+  if(C)return C.key==='r'?'recent':'old';
+  if(ui.ov==='free'||ui.ov==='quiz'||ui.ov==='wr')return'free';
+  return null;
+}
+let ttN=0;
+setInterval(()=>{
+  if(document.hidden||!ui.ov||Date.now()-lastAct>60000)return;
+  const k=taskKey();if(!k)return;
+  S.tt=S.tt||{};const d=today(),o=S.tt[d]=S.tt[d]||{};o[k]=(o[k]||0)+1;
+  for(const x in S.tt)if(x<d&&Object.keys(S.tt).length>14)delete S.tt[x];
+  if(++ttN%15===0)save();
+},1000);
+const spent=k=>((S.tt||{})[today()]||{})[k]||0;
+const spentAll=()=>Object.values((S.tt||{})[today()]||{}).reduce((a,b)=>a+b,0);
 /* ============ actions ============ */
 function msg(t){const m=document.getElementById('bkmsg');if(m)m.textContent=t}
 function softReplan(){const d=today(),P=S.days[d];if(P&&!P.done.sess&&!Object.keys(P.done.pages).length&&!P.done.yest&&!P.done.juz&&!P.done.weak)delete S.days[d]}
@@ -1780,20 +1849,21 @@ const A_={
   startNew:()=>startSession('new'),startYest:()=>startSession('yest'),
   startWeak:()=>startQuiz('weak'),
   openR:(t)=>startChain('r',+t.dataset.p),openO:(t)=>startChain('o',+t.dataset.p),startChain:(t)=>startChain(t.dataset.v),
-  closeOv:()=>closeOv(),vdict:()=>vToggle('dict'),vcmd:()=>vToggle('cmd'),vrec:()=>vToggle('rec'),
+  closeOv:()=>{if(X&&X.view!=='final')saveResume();else if(C)saveResumeChain();closeOv()},vdict:()=>vToggle('dict'),vcmd:()=>vToggle('cmd'),vrec:()=>vToggle('rec'),
   /* session */
   spg:(t)=>{mountPage(+t.dataset.p,PV.o)},
   sread:()=>{X.c++;if(X.c>=repsNow())advance();else rr()},
   ...LSA,
   ...RSA,
+  cback:()=>{if(!C)return;if(C.idx>0)C.idx--;else if(C.pi>0){C.pi--;C.idx=C.pages.length-1}else return;Q=null;FR=null;WR=null;TY=null;PV=null;chainPage()},
   ...PRA,
   startLesson:()=>startSession('les'),
   tryNew:()=>startSession('try'),
   moreSess:()=>{const P=plan();P.done.x=(P.done.x||0)+1;save();toast('أُضيفت جلسة تحفيظ إلى اليوم');render()},
   moreOld:()=>{
-    const el=document.getElementById('moN'),want=Math.max(1,Math.min(60,Math.round(+(el&&el.value)||5)));
+    const el=document.getElementById('moN'),want=Math.max(1,Math.min(200,Math.round(+(el&&el.value)||1)));
     const P=plan();let add=[],g=0;
-    while(add.length<want&&g++<20){const a=oldMore(P);if(!a)break;add=add.concat(a)}
+    while(add.length<want&&g++<20){const a=oldMore(P,want-add.length);if(!a)break;add=add.concat(a)}
     if(!add.length){toast('لا توجد صفحات قديمة أخرى');return}
     save();toast('أُضيفت '+ar(add.length)+' صفحة إلى القديم، وغدًا يتابع القديم بعدها');render()
   },
@@ -1842,7 +1912,7 @@ const A_={
     save();closeOv();
   },
   sstep:()=>{X.res=null;advance()},
-  sback:()=>{X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;if(X.over)X.over=null;else if(X.si>0)X.si--;render();const o=document.getElementById('ovroot');if(o)o.scrollTop=0},
+  sback:()=>{X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;if(X.over)X.over=null;else if(X.si>0)X.si--;X.t0=Date.now();saveResume();render();const o=document.getElementById('ovroot');if(o)o.scrollTop=0},
   cskipPage:()=>{chainRecord(C.pages[C.idx],null);chainAdvance()},cskipPhase:()=>chainSkipPhase(),fchain:()=>freeChainNext(),wrnext:()=>{chainRecord(WR.p,WR.res.s);chainAdvance()},
   skipAll:()=>{X.res=null;X.view='final';TY=null;O=null;PV=null;render()},
   qskip:()=>{Q.skip=true;finishQuiz(false)},
@@ -1859,7 +1929,7 @@ const A_={
   },
   startFree:(t)=>startFree(t.dataset.p||ui.frp),
   fa:(t)=>{const i=+t.dataset.i;if(FR.s[i]!==undefined||FR.all){if(FR.rev.has(i))FR.rev.delete(i);else FR.rev.add(i)}else{FR.cur=i;FR.rev.add(i);FR.fin=false}rr()},
-  fshow:()=>{FR.rev.add(FR.cur);rr()},fmark:(t)=>freeMark(t.dataset.v==='1'),
+  fundo:()=>freeUndo(),fshow:()=>{FR.rev.add(FR.cur);rr()},fmark:(t)=>freeMark(t.dataset.v==='1'),
   fnav:(t)=>freePage(+t.dataset.v),fall:()=>{FR.all=!FR.all;rr()},
   sskip:()=>{const st=curStep();if(st==='write'&&TY&&TY.sum)Object.keys(TY.sum.per).forEach(a=>addErr(+a,2,0));X.pass[st]=true;save();X.res=null;advance()},
   qforgive:()=>qforgive(),
