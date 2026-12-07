@@ -12,6 +12,14 @@ const FILES = [
   './icon-192.png', './icon-512.png'
 ].concat(FONTS);
 
+function notify(status, message) {
+  return self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(function (clients) {
+    clients.forEach(function (client) {
+      client.postMessage({ type: 'SW_STATUS', status: status, message: message });
+    });
+  });
+}
+
 /* ملفات تُجلَب من الشبكة أولًا (حتى لا تبقى قديمة) */
 function isFresh(url) {
   var p = url.pathname;
@@ -19,14 +27,20 @@ function isFresh(url) {
 }
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(
-    caches.open(CACHE_VERSION).then(function (c) {
-      /* كل ملف على حدة: فشل ملف واحد لا يُسقط التثبيت كله */
-      return Promise.all(FILES.map(function (f) {
-        return c.add(new Request(f, { cache: 'reload' })).catch(function () {});
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+  e.waitUntil((async function () {
+    await notify('loading', 'جاري التحميل');
+    try {
+      const c = await caches.open(CACHE_VERSION);
+      /* أي فشل (ومنه data.json) يُسقط التثبيت ويظهر الخطأ */
+      await c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+      if (!(await c.match('./data.json'))) throw new Error('data.json missing');
+      await notify('ok', 'تم التخزين بنجاح');
+      await self.skipWaiting();
+    } catch (err) {
+      await notify('fail', 'فشل التخزين');
+      throw err;
+    }
+  })());
 });
 
 self.addEventListener('activate', function (e) {

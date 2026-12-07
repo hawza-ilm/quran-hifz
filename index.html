@@ -132,6 +132,7 @@ button,.btn,.chip,.pill,.nav button,.seg button,input,select,textarea,label,.pg,
 </style>
 </head>
 <body>
+<div id="sw-status-bar" role="status" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:10px 14px;border-radius:10px;background:#1d2b27;color:#fff;font-size:14px;text-align:center;z-index:9999;box-shadow:0 4px 14px #0004"></div>
 <div id="app"><p class="muted" style="padding:40px 0;text-align:center">جارٍ تحميل المصحف…</p></div>
 <script>
 
@@ -2015,4 +2016,17 @@ document.addEventListener('visibilitychange',wakeSync);
 document.addEventListener('change',()=>setTimeout(wakeSync,50));
 document.addEventListener('click',()=>{if(S&&S.set&&S.set.wake==='1'&&(!WL||WL.released))wakeSync()},{once:false});
 boot().then(wakeSync).catch(e=>{root.innerHTML='<p style="padding:30px">تعذر تحميل البيانات. أعد فتح الصفحة.</p>'});
+
+/* حالة التخزين للعمل بدون إنترنت (رسائل من sw.js) */
+try{if('serviceWorker' in navigator){
+  var swBar=document.getElementById('sw-status-bar'),swT=null;
+  var swShow=function(t,ms){if(!swBar)return;swBar.textContent=t;swBar.style.display='block';clearTimeout(swT);if(ms)swT=setTimeout(function(){swBar.style.display='none'},ms)};
+  navigator.serviceWorker.addEventListener('message',function(ev){
+    var d=ev.data;if(!d||d.type!=='SW_STATUS')return;
+    if(d.status==='loading')swShow('⏳ جارٍ تحميل البيانات للعمل بدون إنترنت…',0);
+    else if(d.status==='ok')swShow('✅ التطبيق جاهز للعمل بدون إنترنت',3000);
+    else if(d.status==='fail')swShow('❌ فشل تحميل البيانات، تأكد من الإنترنت وأعد التحديث',0);
+  });
+  if(navigator.serviceWorker.startMessages)navigator.serviceWorker.startMessages();
+}}catch(e){}
 </script></body></html>
