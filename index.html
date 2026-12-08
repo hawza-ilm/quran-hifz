@@ -89,6 +89,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute
 .ln.hd{justify-content:center;background:var(--accent-soft);border-radius:6px;color:var(--accent);font-size:.8em;margin:2px 0;font-family:var(--ui);font-weight:600}
 .ln.bs{justify-content:center;font-size:.85em}
 .mw{flex:none;border-radius:5px;padding:0 .04em;transition:background .15s}
+.mw.mkt .mk{background:var(--accent);color:#fff;font-size:.62em;box-shadow:0 0 0 4px var(--accent-soft)}
 .mw.tg{background:var(--accent-soft)}
 .mw.dim{opacity:.4}
 .mw.hid{color:transparent;border-bottom:2px dotted var(--muted);cursor:pointer}
@@ -861,6 +862,20 @@ const range=n=>Array.from({length:n},(_,k)=>k);
 const words=(i,a,b)=>A[i].w.slice(a,b).join(' ');
 
 function posCand(items){return items.filter(i=>A[i].p.length===1)}
+function ayordAnchor(i0){
+  const p=i0-1;
+  if(p>=0&&A[p].s===A[i0].s)return`<span class="small muted">تبدأ هذه الآيات بعد الآية:</span><br>${esc(A[p].w.slice(-8).join(' '))}`;
+  return`<span class="small muted">تبدأ هذه الآيات من أول السورة</span>`;
+}
+/* show the page that holds the end-marker of the ayah being asked about, with only that marker highlighted */
+function ayordMount(){
+  const fin=O.k>=O.order.length,i=O.order[Math.min(O.k,O.order.length-1)],gl=A[i].g0+A[i].n-1;
+  mountPage(GP[gl],{st:(g,j)=>{
+    if(fin||O.placed.has(j))return{c:'rev'};
+    return(j===i&&g===A[j].g0+A[j].n-1)?{c:'blank mkt'}:{c:'blank'};
+  }});
+  const el=document.querySelector('#pv .mw[data-g="'+gl+'"]');if(el&&!fin)el.scrollIntoView({block:'center'});
+}
 function ayordPool(items){
   const s=A[items[0]].s;let a=items.slice(0,4),k=items[0]-1;
   while(a.length<4&&k>=0&&A[k].s===s&&mem[k]){a.unshift(k);k--}
@@ -964,7 +979,7 @@ const HINTS={
   cloze:()=>`اكتب الكلمات الناقصة فقط، والباقي ظاهر.`,
   order:()=>`اختفت كلمات من آية. اضغط الكلمات بترتيبها الصحيح.`,
   pos:()=>`الصفحة بلا نص. اضغط السطر الذي تقع فيه الآية.`,
-  ayord:()=>`اضغط الآيات بترتيبها كما في المصحف.`,
+  ayord:()=>`انظر إلى العلامة المظلَّلة في الصفحة، ثم اختر الآية التي تنتهي عندها.`,
   mut:()=>`آية لها شبيهة. اختر الكلمات التي تتبع في آيتك.`
 };
 function viewSess(){
@@ -989,7 +1004,7 @@ function ctl(st){
   if(st==='type'||st==='write'||st==='cloze')return inputBar(st!=='write');
   if(st==='order'){return`<div class="stk"><div class="opts row2" id="chips">${O?O.chips.map(ix=>O.used.has(ix)?'':`<button class="opt" data-act="ochip" data-k="${ix}">${esc(A[O.i].w[O.st+ix])}</button>`).join(''):''}</div><div class="small muted" id="ostat"></div></div>`}
   if(st==='pos')return`<div class="card stack" id="posq"></div>`;
-  if(st==='ayord')return`<div class="stk"><div class="opts" id="cards">${O.cards.map(i=>O.placed.has(i)?'':`<button class="opt" data-act="acard" data-i="${i}" style="font-size:19px">${esc(words(i,0,5))}…</button>`).join('')}</div></div>`;
+  if(st==='ayord')return`<div class="stk">${qbox('أي آية تنتهي عند العلامة المظلَّلة في الصفحة؟',ayordAnchor(O.pool[0]),18)}<div class="opts" id="cards">${O.cards.map(i=>O.placed.has(i)?'':`<button class="opt" data-act="acard" data-i="${i}" style="font-size:19px">${esc(words(i,0,5))}…</button>`).join('')}</div></div>`;
   if(st==='mut')return`<div class="stk"><div class="card q" dir="rtl">${esc(O.pre)} …</div><div class="opts">${O.opts.map((o,k)=>`<button class="opt ${O.pick===k?(o.ok?'right':'wrongo'):''}" data-act="mutopt" data-k="${k}">${esc(o.t)}</button>`).join('')}</div></div>`;
   return'';
 }
@@ -1035,7 +1050,7 @@ function prepO(st){
   else if(st==='link'){O=linkBuild(X.items);O.lesson=1;O.link=1}
   else if(st==='order'){const c=X.items.filter(i=>A[i].n>=4),i=pick(c.length?c:X.items),n=A[i].n,len=Math.min(n,10),s0=n>len?Math.floor(Math.random()*(n-len+1)):0;O={i,st:s0,len,k:0,errs:0,chips:shuffle(range(len)),used:new Set()}}
   else if(st==='pos'){const i=pick(posCand(X.items)),g0=A[i].g0,ls=lineOfG(g0),le=lineOfG(g0+A[i].n-1);O={i,ls,le,qs:ls===le?['s']:['s','e'],q:0,ans:[],fin:false}}
-  else if(st==='ayord'){const pool=ayordPool(X.items);O={pool,cards:shuffle(pool),k:0,errs:0,placed:new Set()}}
+  else if(st==='ayord'){const pool=ayordPool(X.items);O={pool,cards:shuffle(pool),order:shuffle(pool.slice()),len:pool.length,k:0,errs:0,placed:new Set()}}
   else if(st==='mut'){O=mutQuestion(X.items);O.pick=null}
 }
 function initStep(st){
@@ -1071,8 +1086,7 @@ function initStep(st){
     posPrompt();return;
   }
   if(st==='ayord'){
-    const pool=O.pool;
-    mountPage(GP[A[pool[0]].g0],{st:(g,j)=>O.placed.has(j)?{c:'rev'}:{c:'blank'}});return;
+    ayordMount();return;
   }
   if(st==='mut'){
     mountPage(GP[A[O.i].g0+O.nx],{st:(g,j,k)=>{if(j===O.i)return k>=O.nx?(O.pick!==null?{c:'rev'}:{c:'blank'}):{c:'tg'};return{c:'dim'}}});
@@ -1905,9 +1919,9 @@ const A_={
   },
   pickline:(t)=>{if(!O||O.fin)return;posPick(+t.dataset.li)},
   acard:(t)=>{
-    const i=+t.dataset.i,want=O.pool[O.k];
-    if(i===want){O.placed.add(i);O.k++;showPageFor(A[i].g0);mountPage(GP[A[i].g0],PV.o);t.remove();
-      if(O.k>=O.pool.length){const ok=O.errs<=1;pool_err(ok);X.att.ayord=(X.att.ayord||0)+1;X.pass.ayord=ok;X.res={ok,html:`<div class="small">أخطاء ${ar(O.errs)}</div>`};setTimeout(rr,500)}}
+    const i=+t.dataset.i,want=O.order[O.k];
+    if(i===want){O.placed.add(i);O.k++;ayordMount();ostat();t.remove();
+      if(O.k>=O.order.length){const ok=O.errs<=1;pool_err(ok);X.att.ayord=(X.att.ayord||0)+1;X.pass.ayord=ok;X.res={ok,html:`<div class="small">أخطاء ${ar(O.errs)}</div>`};setTimeout(rr,500)}}
     else{O.errs++;t.classList.add('wrongo');setTimeout(()=>t.classList.remove('wrongo'),500)}
   },
   mutopt:(t)=>{
