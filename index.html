@@ -10,12 +10,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>مُحفِّظ مصحف المدينة</title>
 <style>
-@font-face{font-family:"Thmanyah Display";font-weight:900;src:url(fonts/thmanyahserifdisplay-Black.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Thmanyah Display";font-weight:700;src:url(fonts/thmanyahserifdisplay-Bold.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Thmanyah Text";font-weight:400;src:url(fonts/thmanyahseriftext-Regular.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Thmanyah Text";font-weight:700;src:url(fonts/thmanyahseriftext-Bold.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Thmanyah Sans";font-weight:500;src:url(fonts/thmanyahsans-Medium.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Thmanyah Sans";font-weight:700;src:url(fonts/thmanyahsans-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Display";font-weight:900;src:url(thmanyahserifdisplay-Black.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Display";font-weight:700;src:url(thmanyahserifdisplay-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Text";font-weight:400;src:url(thmanyahseriftext-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Text";font-weight:700;src:url(thmanyahseriftext-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Sans";font-weight:500;src:url(thmanyahsans-Medium.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Thmanyah Sans";font-weight:700;src:url(thmanyahsans-Bold.woff2) format("woff2");font-display:swap}
 /* One light world: pale green-white app, a mushaf page card with a double green frame. Page view is the centre of every screen. */
 :root{
   --bg:#f3f7f5; --card:#ffffff; --ink:#16312a; --muted:#587068; --line:#d3e0da; --page:#fffef8;
@@ -104,10 +104,15 @@ label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute
 .ln.right{background:var(--good-soft)}.ln.wrongl{background:var(--bad-soft)}.ln.near{background:var(--warn-soft)}
 .pgnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ibar{position:fixed;left:0;right:0;bottom:var(--kb,0px);margin:0 auto;max-width:640px;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:40;box-shadow:0 -6px 14px #0001}
+.kbopen .ibar{padding-bottom:8px}
 .ibar input{font-family:var(--quran);font-size:22px;direction:rtl}
 .shake{animation:sh .25s}@keyframes sh{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}}
 .opts{display:flex;flex-direction:column;gap:8px}
+.qbox{background:var(--accent-soft);border:2px solid var(--accent);border-radius:16px;padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 8px #0c6a5a22}
+.qbox .ql{align-self:flex-start;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;border-radius:999px;padding:1px 10px}
+.qbox .qa{font-family:var(--quran);text-align:center;line-height:2.1;color:var(--ink);background:#fff8;border-radius:10px;padding:4px 8px}
+.qbox .qs{font-weight:800;font-size:17px;color:var(--accent)}
 .opt{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;cursor:pointer;font-family:var(--quran);font-size:22px;text-align:center;min-height:48px}
 .opts.row2{flex-direction:row;flex-wrap:wrap}.opts.row2 .opt{flex:1 1 40%}
 .opt.right{background:var(--good-soft);border-color:var(--good)}.opt.wrongo{background:var(--bad-soft);border-color:var(--bad)}
@@ -443,7 +448,11 @@ function scrollToWord(g){
   const v=window.visualViewport,vh=v?v.height:innerHeight,top=v?v.offsetTop:0,r=el.getBoundingClientRect();
   if(r.bottom>top+vh-200||r.top<top+110){const sc=document.getElementById('ovroot')||document.scrollingElement;sc.scrollBy({top:r.top-(top+vh*.22),behavior:'auto'})}
 }
-function kbUpdate(){const v=window.visualViewport;if(!v)return;document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-v.height-v.offsetTop)+'px')}
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function kbUpdate(){const v=window.visualViewport;if(!v)return;const raw=Math.max(0,innerHeight-v.height-v.offsetTop),open=raw>120;
+  /* iOS draws its own ✓ ⌄ ⌃ bar over the web page just above the keyboard: lift the input bar above it */
+  document.documentElement.classList.toggle('kbopen',open);
+  document.documentElement.style.setProperty('--kb',(open&&IOS?raw+58:raw)+'px')}
 let kbT;if(window.visualViewport){visualViewport.addEventListener('resize',()=>{kbUpdate();clearTimeout(kbT);kbT=setTimeout(()=>{if(TY&&!TY.done)tyGo()},250)});visualViewport.addEventListener('scroll',kbUpdate)}
 function firstGlyph(tok){const m=tok.match(/^[^ؐ-ًؚ-ٰٟۖ-ۭ\s][ؐ-ًؚ-ٰٟۖ-ۭ]*/);return m?m[0]:tok.slice(0,1)}
 function hiddenSet(gs,level,seed){
@@ -1563,7 +1572,7 @@ function rlMake(type,i,vocab){
     if(nb<0)return null;
     const pool=[];for(let j=Math.max(0,i-12);j<Math.min(A.length,i+13);j++)if(j!==nb&&j!==i&&mem[j])pool.push(j);
     const d=shuffle(pool).filter(j=>sk(first(j,5))!==sk(first(nb,5))).slice(0,3);if(d.length<2)return null;
-    return{t:'next',i,pre:last(i,8),ans:first(nb,5),opts:shuffle([{t:first(nb,5),ok:true}].concat(d.map(j=>({t:first(j,5),ok:false})))),r:0,q:'اختر بداية الآية التالية'};
+    return{t:'next',i,pre:last(i,8),ans:first(nb,5),opts:shuffle([{t:first(nb,5),ok:true}].concat(d.map(j=>({t:first(j,5),ok:false})))),r:0,q:'ما بداية الآية التي بعد هذه الآية؟'};
   }
   if(type==='mutc'){
     const m=(MUT&&MUT[i])||[];if(!m.length)return null;
@@ -1606,6 +1615,7 @@ function rlBuild(pool){
   return{q,i:0,total:q.length,right:0,wrong:0,st:'ask',fb:'',rl:1};
 }
 const blank=(w,k)=>w.map((x,j)=>j===k?'▢▢▢':x).join(' ');
+const qbox=(sentence,ayah,big)=>`<div class="qbox"><div class="ql">السؤال</div>${ayah?`<div class="qa" dir="rtl" style="font-size:${big||24}px">${ayah}</div>`:''}<div class="qs">${sentence}</div></div><div class="small muted" style="margin-top:2px">اختر الجواب:</div>`;
 function lessonCtl(){
   const L=O;if(!L||!L.q)return'';
   const e=L.q[L.i];if(!e)return'';
@@ -1614,16 +1624,16 @@ function lessonCtl(){
   const ask=L.st==='ask';
   if(L.rl&&e.t!=='surah'&&e.i!=null)h+=`<div class="small" style="color:var(--ac,#0a7a5a);font-weight:700">من سورة ${esc(sName(A[e.i].s))} · آية ${ar(A[e.i].a)}</div>`;
   if(e.opts&&e.q){
-    h+=`<div class="small">${e.q}</div><div class="card q" dir="rtl" style="font-size:${e.pre.length>45?18:24}px">${esc(e.pre)}</div><div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
+    h+=qbox(e.q,esc(e.pre),e.pre.length>45?18:24)+`<div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
   }else if(e.t==='fill'){
-    h+=`<div class="small">أكمل الكلمة الناقصة</div><div class="card q" dir="rtl" style="font-size:24px">${esc(blank(e.w,e.k))}</div><div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
+    h+=qbox('أكمل الكلمة الناقصة',esc(blank(e.w,e.k)))+`<div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
   }else if(e.t==='cont'){
-    h+=`<div class="small">اختر تتمة العبارة</div><div class="card q" dir="rtl" style="font-size:24px">${esc(e.pre)} …</div><div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
+    h+=qbox('اختر تتمة العبارة',esc(e.pre)+' …')+`<div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
   }else if(e.t==='arr'){
     h+=`<div class="small">رتّب الكلمات كما في الآية</div><div class="arrans" dir="rtl">${e.got.map((k,j)=>`<button class="opt" data-act="lunpick" data-j="${j}" ${ask?'':'disabled'}>${esc(e.w[k])}</button>`).join('')}</div><div class="opts row2">${e.bank.map(k=>e.got.includes(k)?'':`<button class="opt" data-act="lpick" data-k="${k}" ${ask?'':'disabled'}>${esc(e.w[k])}</button>`).join('')}</div>`;
     if(ask)h+=`<button class="btn primary" data-act="lcheck" ${e.got.length===e.w.length?'':'disabled'}>تحقق</button>`;
   }else if(e.t==='type'){
-    h+=`<div class="small">اكتب الكلمة الناقصة</div><div class="card q" dir="rtl" style="font-size:24px">${esc(blank(e.w,e.k))}</div>`;
+    h+=qbox('اكتب الكلمة الناقصة',esc(blank(e.w,e.k)));
     if(ask)h+=`<input class="lin" id="lin" dir="rtl" autocomplete="off" autocapitalize="off" placeholder="اكتب الكلمة"><button class="btn primary" data-act="lcheck">تحقق</button>`;
     else h+=`<div class="card q" dir="rtl">${esc(L.typed||'')}</div>`;
   }
@@ -1702,13 +1712,13 @@ function linkBuild(items){
   const pool=[];for(let j=Math.max(0,p-14);j<Math.min(A.length,p+15);j++)if(j!==p&&j!==a&&mem[j]&&A[j].n>=3)pool.push(j);
   const lw=(i,n)=>A[i].w.slice(-n).join(' '),fw=(i,n)=>A[i].w.slice(0,n).join(' ');
   const ds=shuffle(pool.filter(j=>sk(fw(j,5))!==sk(fw(a,5)))).slice(0,3);
-  if(ds.length>=2)q.push({t:'tq',link:1,pre:lw(p,8),q:'اختر بداية الآية التالية',opts:shuffle([{t:fw(a,5),ok:true}].concat(ds.map(j=>({t:fw(j,5),ok:false})))),r:0,ansT:fw(a,5)});
+  if(ds.length>=2)q.push({t:'tq',link:1,pre:lw(p,8),q:'ما بداية الآية التي بعد هذه الآية؟',opts:shuffle([{t:fw(a,5),ok:true}].concat(ds.map(j=>({t:fw(j,5),ok:false})))),r:0,ansT:fw(a,5)});
   const dp=shuffle(pool.filter(j=>sk(lw(j,5))!==sk(lw(p,5)))).slice(0,3);
-  if(dp.length>=2)q.push({t:'tq',link:1,pre:fw(a,7)+' …',q:'اختر نهاية الآية التي قبلها',opts:shuffle([{t:lw(p,5),ok:true}].concat(dp.map(j=>({t:lw(j,5),ok:false})))),r:0,ansT:lw(p,5)});
+  if(dp.length>=2)q.push({t:'tq',link:1,pre:fw(a,7)+' …',q:'ما نهاية الآية التي قبل هذه الآية؟',opts:shuffle([{t:lw(p,5),ok:true}].concat(dp.map(j=>({t:lw(j,5),ok:false})))),r:0,ansT:lw(p,5)});
   /* continue the bridge: last words before + first words after, choose the missing middle is too fiddly; one more "next" with another prior ayah */
   if(p>0&&mem[p-1]&&A[p-1].s===A[p].s){
     const ds2=shuffle(pool.filter(j=>sk(fw(j,5))!==sk(fw(p,5)))).slice(0,3);
-    if(ds2.length>=2)q.push({t:'tq',link:1,pre:lw(p-1,8),q:'اختر بداية الآية التالية',opts:shuffle([{t:fw(p,5),ok:true}].concat(ds2.map(j=>({t:fw(j,5),ok:false})))),r:0,ansT:fw(p,5)});
+    if(ds2.length>=2)q.push({t:'tq',link:1,pre:lw(p-1,8),q:'ما بداية الآية التي بعد هذه الآية؟',opts:shuffle([{t:fw(p,5),ok:true}].concat(ds2.map(j=>({t:fw(j,5),ok:false})))),r:0,ansT:fw(p,5)});
   }
   return{q,i:0,total:q.length,right:0,wrong:0,st:'ask',fb:'',link:1,lesson:1};
 }
