@@ -706,7 +706,7 @@ function closeOv(){ui.ov=null;X=null;Q=null;R=null;C=null;FR=null;WR=null;TY=nul
 const INFO=`<details class="card"><summary><b>كيف أنزّل التطبيق؟</b></summary><div class="stack small" style="margin-top:8px"><div><b>الآيفون:</b> افتح الرابط في سفاري ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</div><div><b>الأندرويد:</b> افتحه في كروم ← القائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</div><div><b>للعمل بدون إنترنت:</b> افتح التطبيق مرة واحدة مع الإنترنت لتُحفظ ملفاته، ثم أضفه للشاشة الرئيسية. إن لم يعمل بدونه فاستخدم النسخة الكاملة المضغوطة (خطوات رفعها في ملف README).</div></div></details>
 <details class="card"><summary><b>ما هذا البرنامج؟</b></summary><div class="stack small" style="margin-top:8px"><div>كل يوم يبني لك خطة: حفظ جديد على جلسات، ومراجعة الجديد، ومراجعة القديم.</div><div>كل التمارين داخل صفحة المصحف نفسها فيثبت شكل الصفحة في ذهنك.</div><div>الجديد يُراجَع يوميًا حتى تكمل الصفحة، ثم يخرج إلى القديم بفواصل تتسع تدريجيًا.</div></div></details>`;
 function viewOnb(){return`<div class="stack" style="padding-top:20px">
-<h1>مُحفِّظ مصحف المدينة</h1>
+<h1>معين الحفظ</h1>
 <p class="muted">تحفظ وتراجع داخل صفحة المصحف نفسها، فيثبت شكل الصفحة في ذهنك. يبني لك البرنامج كل يوم خطة: حفظ جديد على جلسات، ومراجعة القريب، ومراجعة القديم.</p>
 <div class="card stack"><h2>ما محفوظك الآن؟</h2>
 <button class="btn primary" data-act="onbManual">أحدد محفوظاتي بنفسي</button>
@@ -1559,9 +1559,9 @@ function lessonMake(type,i,vocab){
     return{t:'cont',pre:w.slice(0,c).join(' '),ans:tail,opts:shuffle([{t:tail,ok:true}].concat(d.map(t=>({t,ok:false})))),r:0};
   }
   if(type==='arr'){
-    if(n<3)return null;
-    const {w}=lessonWindow(i,Math.min(6,n));
-    return{t:'arr',w,bank:shuffle(w.map((x,k)=>k)),got:[],r:0};
+    if(n<4)return null;
+    const w=A[i].w.slice(0,Math.min(6,n));
+    return{t:'arr',i,w,bank:shuffle(w.map((x,k)=>k).slice(1)),got:[0],r:0};
   }
   return null;
 }
@@ -1644,7 +1644,7 @@ function lessonCtl(){
   }else if(e.t==='cont'){
     h+=qbox('اختر تتمة العبارة',esc(e.pre)+' …')+`<div class="opts">${e.opts.map((o,k)=>`<button class="opt ${!ask?(o.ok?'right':L.pick===k?'wrongo':''):''}" data-act="lsel" data-k="${k}" ${ask?'':'disabled'}>${esc(o.t)}</button>`).join('')}</div>`;
   }else if(e.t==='arr'){
-    h+=`<div class="small">رتّب الكلمات كما في الآية</div><div class="arrans" dir="rtl">${e.got.map((k,j)=>`<button class="opt" data-act="lunpick" data-j="${j}" ${ask?'':'disabled'}>${esc(e.w[k])}</button>`).join('')}</div><div class="opts row2">${e.bank.map(k=>e.got.includes(k)?'':`<button class="opt" data-act="lpick" data-k="${k}" ${ask?'':'disabled'}>${esc(e.w[k])}</button>`).join('')}</div>`;
+    h+=`<div class="small" style="color:var(--accent);font-weight:700">من سورة ${esc(sName(A[e.i].s))} · آية ${ar(A[e.i].a)}</div><div class="small">رتّب بقية كلمات بداية الآية (الكلمة الأولى موضوعة)</div><div class="arrans" dir="rtl">${e.got.map((k,j)=>`<button class="opt" data-act="lunpick" data-j="${j}" ${ask&&j>0?'':'disabled'}>${esc(e.w[k])}</button>`).join('')}</div><div class="opts row2">${e.bank.map(k=>e.got.includes(k)?'':`<button class="opt" data-act="lpick" data-k="${k}" ${ask?'':'disabled'}>${esc(e.w[k])}</button>`).join('')}</div>`;
     if(ask)h+=`<button class="btn primary" data-act="lcheck" ${e.got.length===e.w.length?'':'disabled'}>تحقق</button>`;
   }else if(e.t==='type'){
     h+=qbox('اكتب الكلمة الناقصة',esc(blank(e.w,e.k)));
@@ -1659,14 +1659,14 @@ function lessonResult(ok){
   if(e.i!=null&&mem[e.i]&&e.r===0)addErr(e.i,ok?1:0,ok?0:1);save();
   if(ok){L.right++;L.st='right'}
   else{L.wrong++;L.st='wrong';if(e.r<2){const c=Object.assign({},e,{r:e.r+1});
-    if(c.t==='arr'){c.got=[];c.bank=shuffle(c.bank)}
+    if(c.t==='arr'){c.got=[0];c.bank=shuffle(c.w.map((x,k)=>k).slice(1))}
     if(c.opts)c.opts=shuffle(c.opts);L.q.push(c);L.total++}}
   rr();
 }
 const LSA={
   lsel:t=>{const L=O,e=L.q[L.i];if(L.st!=='ask')return;L.pick=+t.dataset.k;lessonResult(!!e.opts[L.pick].ok)},
   lpick:t=>{const e=O.q[O.i];if(O.st!=='ask')return;e.got.push(+t.dataset.k);rr()},
-  lunpick:t=>{const e=O.q[O.i];if(O.st!=='ask')return;e.got.splice(+t.dataset.j,1);rr()},
+  lunpick:t=>{const e=O.q[O.i];if(O.st!=='ask')return;if(+t.dataset.j>0)e.got.splice(+t.dataset.j,1);rr()},
   lcheck:()=>{
     const L=O,e=L.q[L.i];if(L.st!=='ask')return;
     if(e.t==='arr'){lessonResult(e.got.every((k,j)=>sk(e.w[k])===sk(e.w[j])))}
