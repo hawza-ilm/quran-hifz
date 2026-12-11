@@ -1,5 +1,5 @@
 /* غيّر هذا الرقم عند كل تحديث للتطبيق (index.html أو data.json أو الخطوط) */
-const CACHE_VERSION = 'mhf-v27';
+const CACHE_VERSION = 'mhf-v28';
 
 const FONTS = [
   'thmanyahsans-Bold', 'thmanyahsans-Medium',
@@ -9,7 +9,7 @@ const FONTS = [
 
 const FILES = [
   './', './index.html', './data.json', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png'
+  './icon-192.png', './icon-512.png', './KFGQPC-Hafs.woff'
 ].concat(FONTS);
 
 function notify(status, message) {
