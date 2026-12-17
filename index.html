@@ -848,6 +848,7 @@ function viewSet(){const s=S.set;
   <label>قراءة المقدار القادم كل يوم (اختياري): عدد الصفحات بعد صفحة الحفظ<select data-bind="set.pre"><option value="" ${!s.pre?'selected':''}>بدون</option><option value="3" ${s.pre==="3"?'selected':''}>٣ صفحات</option><option value="5" ${s.pre==="5"?'selected':''}>٥ صفحات</option><option value="10" ${s.pre==="10"?'selected':''}>١٠ صفحات</option></select></label>
   <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont!=='thm'?'selected':''}>عثمان طه (حفص)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
   <label>إبقاء الشاشة نشطة أثناء استخدام التطبيق<select data-bind="set.wake"><option value="" ${s.wake!=='1'?'selected':''}>لا</option><option value="1" ${s.wake==='1'?'selected':''}>نعم</option></select></label>
+  <label>تخطّي الخطوات الأسهل عند الإتقان<select data-bind="set.adapt"><option value="1" ${s.adapt!=='0'?'selected':''}>نعم</option><option value="0" ${s.adapt==='0'?'selected':''}>لا</option></select></label>
   <label>درس قصير في نهاية جلسة الحفظ<select data-bind="set.lessonEnd"><option value="" ${s.lessonEnd!=='1'?'selected':''}>لا</option><option value="1" ${s.lessonEnd==='1'?'selected':''}>نعم</option></select></label>
   <label>مرات قراءة كل مقطع في أول جلسة<input type="number" min="1" max="20" value="${s.reps}" data-bind="set.reps"></label>
   <div class="small muted">تُطبَّق التغييرات عند «إعادة بناء خطة اليوم».</div></div>
@@ -972,7 +973,7 @@ function startSession(kind){
   }else{
     if(!P.yest.length)return;items=P.yest;steps=['write','cloze'];
   }
-  X={kind,items,count,n,steps,meta,K,segs,si:0,over:null,init:false,view:'step',res:null,att:{},pass:{},c:0,lv:0,seed:Math.floor(Math.random()*1e5),rev:new Set(),gids:chunkGids(items),pages:pagesOf(items),chunk:new Set(items)};
+  X={kind,items,count,n,steps,meta,K,segs,si:0,over:null,init:false,view:'step',res:null,att:{},stum:{},iso:null,pass:{},c:0,lv:0,seed:Math.floor(Math.random()*1e5),rev:new Set(),gids:chunkGids(items),pages:pagesOf(items),chunk:new Set(items)};
   X.gs=new Set(X.gids);TY=null;O=null;PV=null;X.t0=Date.now();saveResume();
   ui.ov='sess';render();
 }
@@ -1008,6 +1009,18 @@ const HINTS={
   ayord:()=>`انظر إلى العلامة المظلَّلة في الصفحة، ثم اختر الآية التي تنتهي عندها.`,
   mut:()=>`آية لها شبيهة. اختر الكلمات التي تتبع في آيتك.`
 };
+/* automatic mutashabihat alert: similar verses elsewhere, with the point where they part highlighted */
+function mutAlert(){
+  const sc=scope(),seen=new Set(),ay=[];
+  for(let g=sc.lo;g<sc.hi;g++){const i=GA[g];if(!seen.has(i)){seen.add(i);ay.push(i)}}
+  const out=[],used=new Set();
+  ay.forEach(i=>{(MUT[i]||[]).forEach(([j,len,a,b])=>{
+    if(len<2||used.has(i+'_'+j)||out.length>=3)return;used.add(i+'_'+j);
+    const na=a+len,nb=b+len,sh=words(i,Math.max(0,na-3),na);
+    out.push(`<div class="small" style="margin-top:6px"><div>في هذا المقطع: …${esc(sh)} <b style="color:var(--bad)">${esc(words(i,na,na+3))||'(تنتهي الآية)'}</b></div><div>وتشبهها ${esc(sName(A[j].s))} ${ar(A[j].a)}: …${esc(sh)} <b style="color:var(--bad)">${esc(words(j,nb,nb+3))||'(تنتهي الآية)'}</b></div></div>`)});
+  });
+  return out.length?`<div class="card" style="border-color:var(--bad);padding:8px 12px"><b>⚠ تنبيه متشابه</b>${out.join('')}</div>`:'';
+}
 function viewSess(){
   const nm=X.kind==='try'?'جرّب حفظك الجديد':X.kind==='rl'?'درس مراجعة سريع':X.kind==='les'?'درس قصير':X.kind==='new'?'جلسة حفظ '+(X.count?ar(X.n+1):'للتدريب'):'تثبيت ما حفظته أمس';
   let h=head(nm,X.kind==='rl'?'من كل ما حفظتَه':rangeLabel(X.items[0],X.items.at(-1)))+stepBar();
@@ -1016,7 +1029,7 @@ function viewSess(){
   const st=curStep();
   const cm=!X.over&&X.meta[X.si];
   if(cm&&X.K>1){const sg=X.segs[cm.k];h+=`<div class="card" style="padding:8px 12px"><div class="small muted">المقطع ${ar(cm.k+1)} من ${ar(X.K)}${cm.cum?' · مراجعة تراكمية لما سبق':''}</div>${cm.cum?'':`<div class="q" style="font-size:19px">${esc(wordsRange(cm.lo,cm.hi))}</div>`}</div>`}
-  h+=`<div class="small muted">${HINTS[st]()}</div>${pgNav()}<div id="pv"></div>`;
+  h+=`<div class="small muted">${HINTS[st]()}</div>`+(st==='read'&&!X.over?mutAlert():'')+`${pgNav()}<div id="pv"></div>`;
   prepO(st);
   if(X.res)return h+resPanel(st);
   return h+ctl(st);
@@ -1036,8 +1049,10 @@ function ctl(st){
 }
 function resPanel(st){
   const r=X.res;
+  if(r.iso&&r.ok&&X.iso)return`<div class="card stack" style="border-color:var(--good)"><h3>✓ ثبتت الآية وحدها</h3>${r.html||''}<button class="btn primary" data-act="isoBack">أعد الاختبار كاملًا</button></div>`;
+  if(r.iso&&X.iso)return`<div class="card stack" style="border-color:var(--bad)"><h3>ما زالت الآية تتعثّر</h3>${r.html||''}<div class="row"><button class="btn grow primary" data-act="isolate" data-a="${X.iso.a}">درّبها مجددًا وحدها</button><button class="btn grow" data-act="isoBack">أعد الاختبار كاملًا</button></div></div>`;
   if(r.ok)return`<div class="card stack" style="border-color:var(--good)"><h3>✓ اجتزتَ هذه المرحلة</h3>${r.html||''}<button class="btn primary" data-act="snext">تابع</button></div>`;
-  return`<div class="card stack" style="border-color:var(--bad)"><h3>لم تجتز بعد</h3>${r.html||''}<div class="row"><button class="btn grow" data-act="retry">أعد الاختبار</button><button class="btn grow primary" data-act="reread">اقرأها مجددًا</button></div><button class="btn ghost" data-act="sskip">أنا متأكد من حفظي، تخطَّ هذه المرحلة</button>${(X.att[st]||0)>=3?'<button class="btn ghost" data-act="sabort">أنهِ الجلسة دون احتسابها</button>':''}</div>`;
+  return`<div class="card stack" style="border-color:var(--bad)"><h3>لم تجتز بعد</h3>${r.html||''}${r.iso!==undefined&&r.iso!==null&&!r.ok?`<button class="btn ${r.twice?'primary':''}" data-act="isolate" data-a="${r.iso}">${r.twice?'تعثّرتَ مرتين في ':'درّب '}آية ${esc(sName(A[r.iso].s))} ${ar(A[r.iso].a)}${r.twice?' — درّبها وحدها':' المتعثّرة وحدها'}</button>`:''}<div class="row"><button class="btn grow" data-act="retry">أعد الاختبار</button><button class="btn grow ${r.twice?'':'primary'}" data-act="reread">اقرأها مجددًا</button></div><button class="btn ghost" data-act="sskip">أنا متأكد من حفظي، تخطَّ هذه المرحلة</button>${(X.att[st]||0)>=3?'<button class="btn ghost" data-act="sabort">أنهِ الجلسة دون احتسابها</button>':''}</div>`;
 }
 function finalPanel(){
   const names=X.steps.filter(s=>s==='link'||s==='write'||s==='cloze'||s==='order'||s==='pos'||s==='ayord'||s==='mut').map(s=>STEPN[s]);
@@ -1085,6 +1100,7 @@ function initStep(st){
   if(st==='type'||st==='write'||st==='cloze'){
     let E=tokensOf(X.items);
     if(X.meta[X.si]&&!X.over)E=E.filter(e=>e.g>=sc.lo&&e.g<sc.hi);
+    if(X.iso&&st!=='cloze'){const f=E.filter(e=>e.a===X.iso.a);if(f.length)E=f}
     if(st==='cloze'){
       const cnt={};E.forEach(e=>cnt[e.g]=(cnt[e.g]||0)+1);
       const el=E.filter(e=>cnt[e.g]===1&&sk(e.t).length>=3);
@@ -1122,18 +1138,40 @@ function initStep(st){
 const rr0=()=>{const e=$('#ostat');if(e)ostat()};
 function ostat(){const e=$('#ostat');if(e&&O)e.textContent=`${ar(O.k)} من ${ar(O.len)} · أخطاء ${ar(O.errs)}`}
 function tyDone(st,sm){
+  if(X.iso&&st==='write'){
+    const ok=sm.errs===0;
+    X.res={ok,iso:1,html:`<div class="small">الآية وحدها: أخطاء ${ar(sm.errs)}.</div>`+mistakesHtml(TY.E,TY.final.det,TY.final.extra)};rr();return;
+  }
   X.att[st]=(X.att[st]||0)+1;
   let ok=true,html='';
   if(st==='type'){html=`<div class="small">أخطاؤك: ${ar(TY.errs)}. ${TY.errs?'سيزداد الحفظ رسوخًا بالتكرار.':'ممتاز.'}</div>`}
   else if(st==='cloze'){ok=TY.errs<=2;html=`<div class="small">${ar(sm.total)} كلمة، أخطاء ${ar(TY.errs)}.</div>`}
   else{ok=sm.errs<=(sm.total>30?1:0)&&sm.typos<=3;
     html=`<div class="small">${ar(sm.total)} كلمة · أخطاء ${ar(sm.errs)} · أخطاء طباعية ${ar(sm.typos)}</div>`+mistakesHtml(TY.E,TY.final.det,TY.final.extra);}
-  X.res={ok,html};X.pass[st]=ok;rr();
+  X.res={ok,html};X.pass[st]=ok;
+  if(!ok&&st==='write'&&sm.per){
+    let w=null,m=0;Object.entries(sm.per).forEach(([a,c])=>{if(c>0){X.stum[a]=(X.stum[a]||0)+1;if(c>=m){m=c;w=+a}}});
+    if(w!==null){X.res.iso=w;X.res.twice=(X.stum[w]||0)>=2}
+  }
+  rr();
 }
 function advance(){
   stepRecord();
+  let skipped=0;
+  const cs=X.steps[X.si],cm0=X.meta[X.si],clean=!X.over&&((cs==='fade'||cs==='first')&&X.rev.size===0||cs==='write'&&(X.att.write||0)<=wlRounds().length&&X.pass.write&&!Object.keys(X.stum).length);
   X.wl=0;X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;
-  if(X.over)X.over=null;else X.si++;
+  if(X.over)X.over=null;else{
+    X.si++;
+    if(clean&&S.set.adapt!=='0'){
+      const same=k=>{const m=X.meta[k];return !!cm0&&!!m&&m.k===cm0.k};
+      for(;;){const nx=X.steps[X.si],nm=X.meta[X.si];
+        const sk1=cs==='fade'&&((nx==='first'&&nm&&!nm.cum&&same(X.si))||(nx==='type'&&same(X.si)))
+          ||cs==='first'&&cm0&&!cm0.cum&&nx==='type'&&same(X.si)
+          ||cs==='write'&&nx==='cloze';
+        if(!sk1)break;X.si++;skipped++;if(cs!=='fade')break}
+    }
+  }
+  if(skipped)toast('أحسنتَ، تُخطّيَت خطوة أسهل لأنك أتقنتَ ما قبلها');
   if(X.si>=X.steps.length){X.view='final';clearResume()}else{stepStart();saveResume()}
   render();const o=document.getElementById('ovroot');if(o)o.scrollTop=0;
 }
@@ -2195,7 +2233,9 @@ const A_={
   tyskip:()=>{tySkip();const w=$('#wi');if(w)w.focus()},
   tyback:()=>tyBack(),
   tydone:()=>{if(TY&&TY.mode==='test'&&TY.typed.length&&!TY.done)tyFinish()},
-  retry:()=>{X.res=null;X.init=false;TY=null;O=null;PV=null;rr()},
+  isolate:t=>{const a=+t.dataset.a;X.iso={a,ph:0};X.res=null;X.init=false;X.over='type';X.c=0;TY=null;O=null;PV=null;rr()},
+  isoBack:()=>{X.iso=null;X.res=null;X.init=false;TY=null;O=null;PV=null;rr()},
+  retry:()=>{X.iso=null;X.res=null;X.init=false;TY=null;O=null;PV=null;rr()},
   reread:()=>{X.res=null;X.init=false;X.over='read';X.c=0;TY=null;O=null;PV=null;rr()},
   sabort:()=>{closeOv();toast('لم تُحتسب الجلسة. عُد بعد قليل.')},
   ochip:(t)=>{
