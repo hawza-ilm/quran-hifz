@@ -850,6 +850,7 @@ function viewSet(){const s=S.set;
   <label>فاصل الدمج في القديم (أيام) — 0 = تلقائي: تندمج الصفحة عندما يبلغ فاصلها دورة القديم كاملة<input type="number" min="0" max="60" value="${s.merge}" data-bind="set.merge"></label>
   <label>طريقة المراجعة<select data-bind="set.rmethod">${Object.entries(RMN).map(([k,n])=>`<option value="${k}" ${s.rmethod===k?'selected':''}>${n}</option>`).join('')}</select></label>
   <label>قراءة المقدار القادم كل يوم (اختياري): عدد الصفحات بعد صفحة الحفظ<select data-bind="set.pre"><option value="" ${!s.pre?'selected':''}>بدون</option><option value="3" ${s.pre==="3"?'selected':''}>٣ صفحات</option><option value="5" ${s.pre==="5"?'selected':''}>٥ صفحات</option><option value="10" ${s.pre==="10"?'selected':''}>١٠ صفحات</option></select></label>
+  <label>الانتقال التلقائي بعد الإجابة<select data-bind="set.preAuto"><option value="1" ${s.preAuto!=='0'?'selected':''}>نعم</option><option value="0" ${s.preAuto==='0'?'selected':''}>لا، أضغط تابع</option></select></label>
   <label>الأسئلة في القراءة التفاعلية<select data-bind="set.preQ"><option value="" ${!s.preQ?'selected':''}>على كل آية</option><option value="2" ${s.preQ==='2'?'selected':''}>على نصف الآيات</option><option value="3" ${s.preQ==='3'?'selected':''}>على ثلث الآيات</option></select></label>
   <label>طريقة قراءة المقدار القادم<select data-bind="set.preMode"><option value="" ${s.preMode!=='1'?'selected':''}>عادية</option><option value="1" ${s.preMode==='1'?'selected':''}>تفاعلية (آية آية مع أسئلة خاطفة)</option></select></label>
   <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont!=='thm'?'selected':''}>عثمان طه (حفص)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
@@ -1821,7 +1822,7 @@ function viewPre(){
   const needQ=pt.t!=='-'&&r.qd!==p+':'+j;
   if(needQ){
     const q=preQ(list);
-    h+=`<div class="stk">${q.tx.pre?`<div class="card q" dir="rtl">${esc(q.tx.pre)}</div>`:''}<div class="small"><b>${q.tx.q}</b></div><div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick===k?(o.ok?'right':'wrongo'):''}" data-act="prpick" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>${q.pick!==null?'<button class="btn primary" data-act="prnext">تابع</button>':''}</div>`;
+    h+=`<div class="stk">${q.tx.pre?`<div class="card q" dir="rtl">${esc(q.tx.pre)}</div>`:''}<div class="small"><b>${q.tx.q}</b></div><div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick===k?(o.ok?'right':'wrongo'):''}" data-act="prpick" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>${q.pick!==null?(S.set.preAuto!=='0'?'<button class="btn ghost" data-act="prnext">التالية الآن</button>':'<button class="btn primary" data-act="prnext">تابع</button>'):''}</div>`;
   }else h+=`<div class="stk"><button class="btn primary" data-act="prnext">${lastA?(last?'أتممتُ القراءة ✓':'الصفحة التالية'):'قرأتُها، التالية'}</button>${j>0?'<button class="btn ghost" data-act="prback">↩ السابقة</button>':''}</div>`;
   return h;
 }
@@ -1838,9 +1839,11 @@ const PRA={
   startPre:()=>{const r=preRange(plan());if(!r)return;PRE={pages:r.pages,k:0,j:0,mode:S.set.preMode==='1'?'1':'0'};ui.sheet=null;ui.ov='pre';render()},
   prenav:t=>{PRE.k=Math.max(0,Math.min(PRE.pages.length-1,PRE.k+(+t.dataset.v)));PRE.j=0;PRE.q=null;rr()},
   prmode:()=>{PRE.mode=preInter()?'0':'1';S.set.preMode=PRE.mode;PRE.j=0;PRE.q=null;save();rr()},
-  prpick:t=>{const q=PRE.q;if(!q||q.pick!==null)return;q.pick=+t.dataset.k;PRE.qd=q.p+':'+q.j;rr()},
+  prpick:t=>{const q=PRE.q;if(!q||q.pick!==null)return;q.pick=+t.dataset.k;PRE.qd=q.p+':'+q.j;rr();
+    if(S.set.preAuto!=='0'){clearTimeout(PRE.tm);PRE.tm=setTimeout(()=>{if(PRE&&ui.ov==='pre'&&PRE.q===q)PRA.prnext()},q.opts[q.pick].ok?900:2500)}},
   prback:()=>{PRE.j=Math.max(0,PRE.j-1);PRE.q=null;rr()},
   prnext:()=>{
+    clearTimeout(PRE.tm);
     const list=pageAyahs(PRE.pages[PRE.k]);
     if(PRE.j<list.length-1){PRE.j++;PRE.q=null;rr();return}
     if(PRE.k<PRE.pages.length-1){PRE.k++;PRE.j=0;PRE.q=null;rr();return}
