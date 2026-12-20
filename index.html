@@ -550,6 +550,10 @@ function tyStatus(){
 function tySubmit(w){
   if(!TY||TY.done||!w)return;
   if(TY.mode==='test'&&TY.edit!=null){tyApplyEdit(w);return}
+  {/* joined vocative written in the mushaf rasm (يموسى، ياأيها): accept it as the two words it stands for */
+    const ix=TY.mode==='learn'?TY.k:TY.typed.length,e1=TY.E[ix],e2=TY.E[ix+1];
+    if(e1&&e2&&sk(e1.t)==='ي'&&!/\s/.test(w.trim())&&cls(w,e1.t)==='wrong'&&sk(w)===sk(e1.t)+sk(e2.t)){tySubmit(e1.t);if(TY&&!TY.done)tySubmit(e2.t);return}
+  }
   if(TY.mode==='learn'&&TY.fol&&TY.runK!==TY.k){TY.run=TY.fol[TY.k]||[];TY.rp=0;TY.runK=TY.k}
   if(TY.run&&TY.rp<TY.run.length){
     const ex=TY.E[TY.k],ok=c=>c==='ok'||c==='typo';
@@ -846,6 +850,8 @@ function viewSet(){const s=S.set;
   <label>فاصل الدمج في القديم (أيام) — 0 = تلقائي: تندمج الصفحة عندما يبلغ فاصلها دورة القديم كاملة<input type="number" min="0" max="60" value="${s.merge}" data-bind="set.merge"></label>
   <label>طريقة المراجعة<select data-bind="set.rmethod">${Object.entries(RMN).map(([k,n])=>`<option value="${k}" ${s.rmethod===k?'selected':''}>${n}</option>`).join('')}</select></label>
   <label>قراءة المقدار القادم كل يوم (اختياري): عدد الصفحات بعد صفحة الحفظ<select data-bind="set.pre"><option value="" ${!s.pre?'selected':''}>بدون</option><option value="3" ${s.pre==="3"?'selected':''}>٣ صفحات</option><option value="5" ${s.pre==="5"?'selected':''}>٥ صفحات</option><option value="10" ${s.pre==="10"?'selected':''}>١٠ صفحات</option></select></label>
+  <label>الأسئلة في القراءة التفاعلية<select data-bind="set.preQ"><option value="" ${!s.preQ?'selected':''}>على كل آية</option><option value="2" ${s.preQ==='2'?'selected':''}>على نصف الآيات</option><option value="3" ${s.preQ==='3'?'selected':''}>على ثلث الآيات</option></select></label>
+  <label>طريقة قراءة المقدار القادم<select data-bind="set.preMode"><option value="" ${s.preMode!=='1'?'selected':''}>عادية</option><option value="1" ${s.preMode==='1'?'selected':''}>تفاعلية (آية آية مع أسئلة خاطفة)</option></select></label>
   <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont!=='thm'?'selected':''}>عثمان طه (حفص)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
   <label>إبقاء الشاشة نشطة أثناء استخدام التطبيق<select data-bind="set.wake"><option value="" ${s.wake!=='1'?'selected':''}>لا</option><option value="1" ${s.wake==='1'?'selected':''}>نعم</option></select></label>
   <label>تخطّي الخطوات الأسهل عند الإتقان<select data-bind="set.adapt"><option value="1" ${s.adapt!=='0'?'selected':''}>نعم</option><option value="0" ${s.adapt==='0'?'selected':''}>لا</option></select></label>
@@ -1010,9 +1016,9 @@ const HINTS={
   mut:()=>`آية لها شبيهة. اختر الكلمات التي تتبع في آيتك.`
 };
 /* automatic mutashabihat alert: similar verses elsewhere, with the point where they part highlighted */
-function mutAlert(){
-  const sc=scope(),seen=new Set(),ay=[];
-  for(let g=sc.lo;g<sc.hi;g++){const i=GA[g];if(!seen.has(i)){seen.add(i);ay.push(i)}}
+function mutAlert(list){
+  const seen=new Set(),ay=list||[];
+  if(!list){const sc=scope();for(let g=sc.lo;g<sc.hi;g++){const i=GA[g];if(!seen.has(i)){seen.add(i);ay.push(i)}}}
   const out=[],used=new Set();
   ay.forEach(i=>{(MUT[i]||[]).forEach(([j,len,a,b])=>{
     if(len<2||used.has(i+'_'+j)||out.length>=3)return;used.add(i+'_'+j);
@@ -1762,20 +1768,84 @@ function preRange(P){
   const pages=[];for(let p=s;p<=Math.min(604,s+N_);p++)pages.push(p);
   return{pages,start:s,N:N_};
 }
+let PGA=null;
+function pageAyahs(p){
+  if(!PGA){PGA={};let last=-1;for(let g=0;g<GA.length;g++){const q=GP[g],i=GA[g];if(i===last&&PGA[q]&&PGA[q].includes(i))continue;(PGA[q]=PGA[q]||[]);if(!PGA[q].includes(i))PGA[q].push(i);last=i}}
+  return PGA[p]||[];
+}
+const preInter=()=>PRE.mode==='1';
+/* each ayah of the page gets one quick-question pattern (n: start of the next ayah, l: last word, m: a missing word), shuffled for variety */
+function prePats(p){
+  PRE.pats=PRE.pats||{};if(PRE.pats[p])return PRE.pats[p];
+  const list=pageAyahs(p),rt=S.set.preQ==='2'?2:S.set.preQ==='3'?3:1,off=Math.floor(Math.random()*rt);
+  let bag=[];const out=list.map((i,x)=>{
+    if(rt>1&&x%rt!==off)return{t:'-'};
+    const ok=[];if(x<list.length-1)ok.push('n');if(A[i].n>=3)ok.push('l');if(A[i].n>=5)ok.push('m');
+    if(!ok.length)return{t:'-'};
+    if(!bag.length)bag=shuffle(['n','l','m']);
+    let t=bag.find(z=>ok.includes(z));if(t)bag.splice(bag.indexOf(t),1);else t=ok[0];
+    return{t,k:t==='l'?A[i].n-1:t==='m'?1+Math.floor(Math.random()*(A[i].n-2)):0};
+  });
+  return PRE.pats[p]=out;
+}
+function preQ(list){
+  const j=PRE.j,pt=prePats(PRE.pages[PRE.k])[j];
+  if(PRE.q&&PRE.q.p===PRE.k&&PRE.q.j===j)return PRE.q;
+  const cur=list[j];let right,mk,pool=[],tx;
+  if(pt.t==='n'){
+    const nx=list[j+1],fw=i=>A[i].w.slice(0,2).join(' ');right=fw(nx);mk=fw;
+    for(let t=0;t<40&&pool.length<2;t++){const r=Math.floor(Math.random()*A.length);if(r!==nx&&sk(fw(r))!==sk(right)&&!pool.some(x=>sk(x)===sk(fw(r))))pool.push(fw(r))}
+    tx={q:'ما بداية الآية التي بعدها؟',pre:'…'+A[cur].w.slice(-4).join(' ')};
+  }else{
+    right=A[cur].w[pt.k];
+    const cand=[];for(let d=-3;d<=3;d++){const q=cur+d;if(q>=0&&q<A.length)A[q].w.forEach((w,k)=>{if(sk(w)&&sk(w)!==sk(right)&&Math.abs(w.length-right.length)<=3)cand.push(w)})}
+    shuffle(cand).forEach(w=>{if(pool.length<2&&!pool.some(x=>sk(x)===sk(w)))pool.push(w)});
+    for(let t=0;t<40&&pool.length<2;t++){const r=Math.floor(Math.random()*A.length),w=pick(A[r].w);if(sk(w)&&sk(w)!==sk(right)&&!pool.some(x=>sk(x)===sk(w)))pool.push(w)}
+    tx={q:pt.t==='l'?'ما الكلمة الأخيرة من هذه الآية؟':'ما الكلمة الناقصة في هذه الآية؟',pre:null};
+  }
+  PRE.q={p:PRE.k,j,pick:null,tx,t:pt.t,opts:shuffle([{t:right,ok:1}].concat(pool.map(t=>({t,ok:0}))))};
+  return PRE.q;
+}
 function viewPre(){
   const r=PRE,p=r.pages[r.k],last=r.k===r.pages.length-1;
-  return head('قراءة المقدار القادم',`صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))} · ${ar(r.k+1)} من ${ar(r.pages.length)}`)+
+  const hd=head('قراءة المقدار القادم',`صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))} · ${ar(r.k+1)} من ${ar(r.pages.length)}`);
+  const sw=`<div class="row"><button class="btn sm ghost" data-act="prmode">${preInter()?'التحوّل إلى القراءة العادية':'التحوّل إلى القراءة التفاعلية'}</button></div>`;
+  if(!preInter())return hd+sw+
   `<div class="small muted">${r.k===0?'المظلَّل هو ما لم تحفظه بعد من صفحة الحفظ. اقرأه بتمهّل وبصوت مسموع.':'اقرأ الصفحة بتمهّل وبصوت مسموع.'}</div><div id="pv"></div>
   <div class="stk"><div class="row">${r.k>0?'<button class="btn grow" data-act="prenav" data-v="-1">السابقة</button>':''}${last?'<button class="btn primary grow" data-act="predone">أتممتُ القراءة ✓</button>':'<button class="btn primary grow" data-act="prenav" data-v="1">التالية</button>'}</div></div>`;
+  const list=pageAyahs(p),j=Math.min(r.j,list.length-1),cur=list[j],lastA=j>=list.length-1;
+  let h=hd+sw+`<div class="small muted">آية ${ar(j+1)} من ${ar(list.length)}. اقرأ المظلَّلة بصوت مسموع ثم تابع.</div>`;
+  h+=mutAlert([cur]);
+  h+='<div id="pv"></div>';
+  const pats=prePats(p),pt=pats[j]||{t:'-'};
+  const needQ=pt.t!=='-'&&r.qd!==p+':'+j;
+  if(needQ){
+    const q=preQ(list);
+    h+=`<div class="stk">${q.tx.pre?`<div class="card q" dir="rtl">${esc(q.tx.pre)}</div>`:''}<div class="small"><b>${q.tx.q}</b></div><div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick===k?(o.ok?'right':'wrongo'):''}" data-act="prpick" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>${q.pick!==null?'<button class="btn primary" data-act="prnext">تابع</button>':''}</div>`;
+  }else h+=`<div class="stk"><button class="btn primary" data-act="prnext">${lastA?(last?'أتممتُ القراءة ✓':'الصفحة التالية'):'قرأتُها، التالية'}</button>${j>0?'<button class="btn ghost" data-act="prback">↩ السابقة</button>':''}</div>`;
+  return h;
 }
 function mountPre(){
   const p=PRE.pages[PRE.k];
-  mountPage(p,{st:(g,i)=>mem[i]?{c:'dim'}:{c:'tg'}});
+  if(preInter()){
+    const list=pageAyahs(p),j=Math.min(PRE.j,list.length-1);
+    const pt=prePats(p)[j]||{t:'-'},hide=(pt.t==='l'||pt.t==='m')&&PRE.qd!==p+':'+j;
+    mountPage(p,{st:(g,i,k)=>{const x=list.indexOf(i);if(x<0||x>j)return{c:'blank'};if(x===j&&hide&&k===pt.k)return{c:'blank'};return x===j?{c:'tg'}:{c:'dim'}}});
+  }else mountPage(p,{st:(g,i)=>mem[i]?{c:'dim'}:{c:'tg'}});
   const el=document.getElementById('ovroot');if(el)el.scrollTop=0;
 }
 const PRA={
-  startPre:()=>{const r=preRange(plan());if(!r)return;PRE={pages:r.pages,k:0};ui.sheet=null;ui.ov='pre';render()},
-  prenav:t=>{PRE.k=Math.max(0,Math.min(PRE.pages.length-1,PRE.k+(+t.dataset.v)));rr()},
+  startPre:()=>{const r=preRange(plan());if(!r)return;PRE={pages:r.pages,k:0,j:0,mode:S.set.preMode==='1'?'1':'0'};ui.sheet=null;ui.ov='pre';render()},
+  prenav:t=>{PRE.k=Math.max(0,Math.min(PRE.pages.length-1,PRE.k+(+t.dataset.v)));PRE.j=0;PRE.q=null;rr()},
+  prmode:()=>{PRE.mode=preInter()?'0':'1';S.set.preMode=PRE.mode;PRE.j=0;PRE.q=null;save();rr()},
+  prpick:t=>{const q=PRE.q;if(!q||q.pick!==null)return;q.pick=+t.dataset.k;PRE.qd=q.p+':'+q.j;rr()},
+  prback:()=>{PRE.j=Math.max(0,PRE.j-1);PRE.q=null;rr()},
+  prnext:()=>{
+    const list=pageAyahs(PRE.pages[PRE.k]);
+    if(PRE.j<list.length-1){PRE.j++;PRE.q=null;rr();return}
+    if(PRE.k<PRE.pages.length-1){PRE.k++;PRE.j=0;PRE.q=null;rr();return}
+    PRA.predone();
+  },
   predone:()=>{const P=plan();P.done.pre=true;save();toast('بارك الله فيك');closeOv()}
 };
 /* ============ link: tie the first ayah of today's portion to what you memorized right before it ============ */
