@@ -477,10 +477,26 @@ function fullFit(el){
   let lh=(H-46)/15;lh=Math.max(fs*1.5,Math.min(fs*3.2,lh));
   mp.style.setProperty('--lhpx',lh+'px');
 }
+/* swipe sideways on the page to move between pages (left = next, right = previous) */
+function pvSwipe(el){
+  if(el._sw2)return;el._sw2=1;let x0=0,y0=0,t0=0;
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;t0=Date.now()});
+  el.addEventListener('pointerup',e=>{
+    const dx=e.clientX-x0,dy=e.clientY-y0;
+    if(Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*2&&Date.now()-t0<700)pageStep(dx<0?1:-1);
+  });
+}
+function pageStep(d){
+  if(ui.ov==='free'&&typeof FR!=='undefined'&&FR&&!FR.chain){freePage(FR.p+d);return}
+  if(ui.ov==='pre'&&PRE){PRA.prpg({dataset:{v:d}});return}
+  if(ui.ov==='sess'&&X&&X.pages&&X.pages.length>1&&PV&&!['type','write','cloze','bridge'].includes(curStep())){SESSPG(d)}
+}
+function SESSPG(d){const i=X.pages.indexOf(PV.p),n=i+d;if(i<0||n<0||n>=X.pages.length)return;mountPage(X.pages[n],PV.o);const e=$('#pgcur');if(e)e.textContent='صفحة '+ar(X.pages[n])}
 function mountPage(p,o){
   PV={p,o};const el=$('#pv');if(!el)return;
   el.innerHTML=pageHtml(p,o);fit(el);
   if(document.getElementById('dock'))fullFit(el);
+  pvSwipe(el);
 }
 window.addEventListener('resize',()=>{const el=document.getElementById('pv');if(el&&document.getElementById('dock')&&ui.ov!=='read')fullFit(el)});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const el=document.getElementById('pv');if(el&&document.getElementById('dock')&&ui.ov!=='read')fullFit(el)});
@@ -914,7 +930,7 @@ function viewSheet(){
 }
 /* ============ memorization session: learn ladder + tests, all inside the page ============ */
 let X=null,Q=null,O=null,R=null,C=null;
-const STEPN={read:'قراءة',fade:'إخفاء',first:'الحرف الأول',type:'كتابة موجَّهة',write:'اختبار الكتابة',cloze:'إكمال',order:'ترتيب الكلمات',pos:'مكان الآية',ayord:'ترتيب الآيات',mut:'المتشابهات',lesson:'درس قصير',link:'ربط بما قبله'};
+const STEPN={bridge:'الجسر',read:'قراءة',fade:'إخفاء',first:'الحرف الأول',type:'كتابة موجَّهة',write:'اختبار الكتابة',cloze:'إكمال',order:'ترتيب الكلمات',pos:'مكان الآية',ayord:'ترتيب الآيات',mut:'المتشابهات',lesson:'درس قصير',link:'ربط بما قبله'};
 function toast(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:90px;left:16px;right:16px;margin:auto;max-width:420px;background:#16312a;color:#fff;padding:10px 14px;border-radius:12px;z-index:99;text-align:center;font-size:15px';document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
 const range=n=>Array.from({length:n},(_,k)=>k);
 const words=(i,a,b)=>A[i].w.slice(a,b).join(' ');
@@ -960,16 +976,40 @@ function mutQuestion(items){
 }
 function extrasFor(items,n){
   const av=['cloze','order'];
-  if(ayordPool(items))av.push('ayord');
   if(mutQuestion(items))av.push('mut');
   const s=n%av.length;
   return[av[s],av[(s+1)%av.length]];
 }
 /* short learning segments: an ayah, or phrases when the ayah is long */
 /* each ayah is its own learning unit */
+/* waqf marks inside an ayah are optional split points; the learner chooses where to split (S.sp[i] = word indices where a new part begins) */
+const WQ=/[\u06D6-\u06DB]/;
+function waqfPts(i){const r=[];A[i].w.forEach((w,k)=>{if(k<A[i].n-1&&WQ.test(w))r.push({k:k+1,m:(w.match(WQ)||[''])[0]})});return r}
 function segmentsOf(items){
-  return items.map(i=>({i,lo:A[i].g0,hi:A[i].g0+A[i].n,part:0,parts:1}));
+  const out=[];
+  items.forEach(i=>{
+    const sp=((S.sp||{})[i]||[]).filter(k=>k>0&&k<A[i].n).sort((a,b)=>a-b);
+    const cuts=[0,...sp,A[i].n],parts=cuts.length-1;
+    for(let c=0;c<parts;c++)out.push({i,lo:A[i].g0+cuts[c],hi:A[i].g0+cuts[c+1],part:c,parts});
+  });
+  return out;
 }
+function splitPanel(){
+  const rows=X.items.map(i=>{
+    const pts=waqfPts(i);if(!pts.length)return'';
+    const on=new Set((S.sp||{})[i]||[]);let h='';
+    A[i].w.forEach((w,k)=>{
+      h+=`<span>${esc(w)} </span>`;
+      const pt=pts.find(x=>x.k===k+1);
+      if(pt)h+=`<button class="btn sm ${on.has(pt.k)?'primary':'ghost'}" style="padding:0 8px;min-height:28px" data-act="spt" data-i="${i}" data-k="${pt.k}">✂</button> `;
+    });
+    const sp=[...on].sort((a,b)=>a-b),cuts=[0,...sp,A[i].n];let warn='';
+    for(let c=0;c<cuts.length-1;c++)if(cuts[c+1]-cuts[c]<3)warn='<div class="small" style="color:var(--bad)">مقطع قصير جدًا (أقل من ثلاث كلمات)، والأفضل ألا تقسّم هنا.</div>';
+    return `<div class="card" style="padding:8px 12px"><div class="small muted">${esc(sName(A[i].s))} · آية ${ar(A[i].a)}</div><div class="q" style="font-size:19px;line-height:2.1" dir="rtl">${h}</div>${warn}</div>`;
+  }).join('');
+  return `<div class="sdet"><div class="small muted">اضغط ✂ عند موضع الوقف لتقسيم الآية إلى مقطعين. الأصل أن لا تُقسَّم.</div>${rows||'<div class="small">لا مواضع وقف في هذا المقدار.</div>'}</div>`;
+}
+const canSplit=()=>X.kind==='new'&&X.count&&X.n===0&&X.si===0&&!X.over&&X.items.some(i=>waqfPts(i).length);
 const scope=()=>{const m=X.meta[X.si];if(!X.over&&m)return m;return{lo:X.gids[0],hi:X.gids.at(-1)+1}};
 const inSc=g=>{const s=scope();return g>=s.lo&&g<s.hi};
 const fadeLv=()=>{const m=X.meta[X.si];return(!X.over&&m&&m.lv)||[20,40,60,80,100]};
@@ -990,7 +1030,7 @@ function startSession(kind){
       });
       K=sg.length;segs=sg;
     }else{steps.push('first');meta.push({k:0,lo:chunkGids(items)[0],hi:chunkGids(items).at(-1)+1,quick:true})}
-    steps=steps.concat(linkOk(items)?['link']:[],['write'],extrasFor(items,n));if(S.set.lessonEnd==='1')steps.push('lesson');
+    steps=steps.concat(bridgeOk(items)?['bridge']:[],['write'],extrasFor(items,n));if(S.set.lessonEnd==='1')steps.push('lesson');
   }else if(kind==='try'){
     items=(P.new&&(P.done.sess>0||P.done.new))?P.new:(P.yest.length?P.yest:null);
     if(!items){toast('لم تحفظ مقدارًا جديدًا لتجرّبه بعد');return}
@@ -1032,6 +1072,7 @@ const HINTS={
   first:()=>`لا يظهر إلا أول حرف من كل كلمة. اقرأ من ذاكرتك، واضغط الكلمة إن احتجتَ.`,
   type:()=>`اكتب كل كلمة ثم مسافة. تظهر في مكانها من الصفحة. بعد خطأين تظهر لك.`,
   write:()=>{const R=wlRounds(),pc=R[X.wl||0];return`اختبار الكتابة · الجولة ${ar((X.wl||0)+1)} من ${ar(R.length)}: ${pc?`يظهر ${ar(pc)}٪ من الكلمات، اكتب الباقي بترتيبه.`:'لا تظهر أي كلمة، اكتب كل شيء من حفظك.'} تتلوّن كل كلمة فور كتابتها؛ وإن بقي خطأ في النهاية تُعاد الجولة.`},
+  bridge:()=>`اكتب أول ثلاث كلمات من الآية التي تلي المعروضة. تتلوّن كل كلمة فور كتابتها.`,
   link:()=>`اربط أول مقدار اليوم بآخر ما حفظتَه قبله. ما أخطأتَ فيه يعود حتى تُصيبه.`,
   lesson:()=>`تمارين قصيرة متنوعة. ما أخطأتَ فيه يعود في آخر الدرس حتى تُصيبه.`,
   cloze:()=>`اكتب الكلمات الناقصة فقط، والباقي ظاهر.`,
@@ -1057,14 +1098,16 @@ function viewSess(){
   let h=head(nm,X.kind==='rl'?'من كل ما حفظتَه':rangeLabel(X.items[0],X.items.at(-1)));
   if(X.view==='final')return h+stepBar()+finalPanel();
   const st=curStep(),cm=!X.over&&X.meta[X.si];
-  const full=!['type','write','cloze','lesson','link'].includes(st);
+  const full=!['type','write','cloze','bridge','lesson','link'].includes(st);
   const ctrls='<div class="row">'+((X.si>0||X.over)?'<button class="btn sm ghost" data-act="sback">↩ الخطوة السابقة</button>':'')+'<button class="btn sm ghost" data-act="sstep">تخطَّ هذه الخطوة</button><button class="btn sm ghost" data-act="skipAll">أنهِ كل الخطوات</button></div>';
   const seg=(cm&&X.K>1)?(()=>{const sg=X.segs[cm.k];return`<div class="card" style="padding:8px 12px"><div class="small muted">المقطع ${ar(cm.k+1)} من ${ar(X.K)}${cm.cum?' · مراجعة تراكمية لما سبق':''}</div>${cm.cum?'':`<div class="q" style="font-size:19px">${esc(wordsRange(cm.lo,cm.hi))}</div>`}</div>`})():'';
   const mc=st==='read'&&!X.over?mutAlert():'';
-  const chip=mc?`<button class="btn sm ghost" data-act="tmut">⚠ متشابه</button>`:'';
-  const bar=`<div class="row between sbar"><button class="btn sm ghost" data-act="tsd">خطوة ${ar(Math.min(X.si+1,X.steps.length))} من ${ar(X.steps.length)} · ${STEPN[st]} ${ui.sd?'▴':'▾'}</button><span class="row">${chip}</span></div>`;
+  const chip=(canSplit()?`<button class="btn sm ${ui.sp?'primary':'ghost'}" data-act="tsp">✂ تقسيم</button>`:'')+(mc?`<button class="btn sm ghost" data-act="tmut">⚠ متشابه</button>`:'');
+  const bar=`<div class="row between sbar"><button class="btn sm ghost" data-act="tsd">خطوة ${ar(Math.min(X.si+1,X.steps.length))} من ${ar(X.steps.length)} · ${STEPN[st]} ${ui.sd?'▴':'▾'}</button><span class="row">${X.pages.length>1&&full?`<button class="btn sm ghost" data-act="spgn" data-v="-1">‹</button><span class="small" id="pgcur">صفحة ${ar(PV?PV.p:X.pages[0])}</span><button class="btn sm ghost" data-act="spgn" data-v="1">›</button>`:''}${chip}</span></div>`;
   const det=ui.sd?`<div class="sdet">${stepBar()}${ctrls}<div class="small muted">${HINTS[st]()}</div>${seg}${pgNav()}</div>`:'';
   prepO(st);
+  if(ui.sp&&canSplit())h+=splitPanel();
+  if(st==='bridge'&&X.br){const b=X.br.list[X.br.bi];h+=`<div class="card q" dir="rtl" style="padding:6px 10px"><div class="small muted">${esc(sName(A[b.p].s))} · آية ${ar(A[b.p].a)} (${ar(X.br.bi+1)} من ${ar(X.br.list.length)}) · ما بعدها؟</div>…${esc(A[b.p].w.slice(-6).join(' '))}</div>`}
   if(full){
     h+=bar+det+(mc&&ui.mo?mc:'')+'<div id="pv"></div>'+`<div id="dock" class="dock">${X.res?resPanel(st):ctl(st)}</div>`;
     return h;
@@ -1079,7 +1122,7 @@ function ctl(st){
   if(st==='fade'){const L=fadeLv();return`<div class="card stack"><div class="small">المرحلة ${ar(X.lv+1)} من ${ar(L.length)} · يُخفى ${ar(L[X.lv])}٪ من الكلمات</div><div class="row"><button class="btn grow" data-act="reshuffle">اخلط الإخفاء</button><button class="btn primary grow" data-act="snext">${X.lv>=L.length-1?'تابع':'المرحلة التالية'}</button></div></div>`}
   if(st==='first')return`<div class="card stack"><button class="btn primary" data-act="snext">أتقنتُ القراءة بالحرف الأول، تابع</button></div>`;
   if(st==='lesson'||st==='link')return lessonCtl();
-  if(st==='type'||st==='write'||st==='cloze')return inputBar(st!=='write');
+  if(st==='type'||st==='write'||st==='cloze'||st==='bridge')return inputBar(st!=='write');
   if(st==='order'){return`<div class="stk"><div class="opts row2" id="chips">${O?O.chips.map(ix=>O.used.has(ix)?'':`<button class="opt" data-act="ochip" data-k="${ix}">${esc(A[O.i].w[O.st+ix])}</button>`).join(''):''}</div><div class="small muted" id="ostat"></div></div>`}
   if(st==='pos')return`<div class="card stack" id="posq"></div>`;
   if(st==='ayord')return`<div class="stk">${qbox('أي آية تنتهي عند العلامة المظلَّلة في الصفحة؟',ayordAnchor(O.pool[0]),18)}<div class="opts" id="cards">${O.cards.map(i=>O.placed.has(i)?'':`<button class="opt" data-act="acard" data-i="${i}" style="font-size:19px">${esc(words(i,0,5))}…</button>`).join('')}</div></div>`;
@@ -1094,7 +1137,7 @@ function resPanel(st){
   return`<div class="card stack" style="border-color:var(--bad)"><h3>لم تجتز بعد</h3>${r.html||''}${r.iso!==undefined&&r.iso!==null&&!r.ok?`<button class="btn ${r.twice?'primary':''}" data-act="isolate" data-a="${r.iso}">${r.twice?'تعثّرتَ مرتين في ':'درّب '}آية ${esc(sName(A[r.iso].s))} ${ar(A[r.iso].a)}${r.twice?' — درّبها وحدها':' المتعثّرة وحدها'}</button>`:''}<div class="row"><button class="btn grow" data-act="retry">أعد الاختبار</button><button class="btn grow ${r.twice?'':'primary'}" data-act="reread">اقرأها مجددًا</button></div><button class="btn ghost" data-act="sskip">أنا متأكد من حفظي، تخطَّ هذه المرحلة</button>${(X.att[st]||0)>=3?'<button class="btn ghost" data-act="sabort">أنهِ الجلسة دون احتسابها</button>':''}</div>`;
 }
 function finalPanel(){
-  const names=X.steps.filter(s=>s==='link'||s==='write'||s==='cloze'||s==='order'||s==='pos'||s==='ayord'||s==='mut').map(s=>STEPN[s]);
+  const names=X.steps.filter(s=>s==='link'||s==='bridge'||s==='write'||s==='cloze'||s==='order'||s==='pos'||s==='ayord'||s==='mut').map(s=>STEPN[s]);
   const P=plan();
   let more='';
   if(X.kind==='new'&&X.count){const left=sessN(P)-P.done.sess-1;more=left>0?`بقيت ${ar(left)} جلسات اليوم. الجلسة القادمة بعد استراحة، فالتباعد هو ما يثبّت الحفظ.`:'هذه آخر جلسات اليوم. تم حفظ المقطع.'}
@@ -1114,7 +1157,7 @@ function mountStep(){
   const st=curStep();const inp=$('#wi');
   if(X.view==='final')return;
   if(!X.init){X.init=true;initStep(st)}
-  else if(TY&&TY.done&&(st==='type'||st==='write'||st==='cloze')){mountPage(PV.p,PV.o)}
+  else if(TY&&TY.done&&(st==='type'||st==='write'||st==='cloze'||st==='bridge')){mountPage(PV.p,PV.o)}
   else remountStep(st);
   if(!X.res){const w=$('#wi');if(w)w.focus();tyStatus()}
   if(st==='order')ostat();
@@ -1136,6 +1179,13 @@ function prepO(st){
 function initStep(st){
   const sc=scope(),p0=GP[sc.lo];
   if(stepStyle(st)){X.rev=new Set();mountPage(p0,{st:stepStyle(st)});return}
+  if(st==='bridge'){
+    if(!X.br)X.br={list:bridgeBuild(X.items),bi:0,errs:0};
+    const b=X.br.list[X.br.bi],E=tokensOf([b.q]).slice(0,3);
+    tyInit({E,mode:'learn',chunk:new Set([b.q]),onDone:()=>bridgeDone()});
+    const base=TY.style;TY.style=(g,i,k)=>(i===b.p&&k>=A[b.p].n-6)?{c:'tg'}:base(g,i,k);
+    mountPage(GP[E[0].g],{st:TY.style});tyGo();return;
+  }
   if(st==='type'||st==='write'||st==='cloze'){
     let E=tokensOf(X.items);
     if(X.meta[X.si]&&!X.over)E=E.filter(e=>e.g>=sc.lo&&e.g<sc.hi);
@@ -1176,6 +1226,22 @@ function initStep(st){
 }
 const rr0=()=>{const e=$('#ostat');if(e)ostat()};
 function ostat(){const e=$('#ostat');if(e&&O)e.textContent=`${ar(O.k)} من ${ar(O.len)} · أخطاء ${ar(O.errs)}`}
+/* bridge: for each boundary between two ayahs, type the first words of the next one */
+function bridgeBuild(items){
+  const L=[],pv=typeof linkPrev==='function'?linkPrev(items):null;
+  if(pv!=null)L.push({p:pv,q:items[0]});
+  const c=[];for(let k=0;k<items.length-1;k++){const p=items[k],q=items[k+1];if(q===p+1&&A[p].s===A[q].s&&A[q].n>=3)c.push({p,q})}
+  const room=Math.max(0,4-L.length);
+  if(c.length<=room)L.push(...c);else{const st=c.length/room;for(let k=0;k<room;k++)L.push(c[Math.floor(k*st)])}
+  return L;
+}
+const bridgeOk=items=>bridgeBuild(items).length>0;
+function bridgeDone(){
+  const B=X.br;B.errs+=TY.errs;
+  if(B.bi+1<B.list.length){B.bi++;setTimeout(()=>{if(X.br===B&&curStep()==='bridge'){X.init=false;TY=null;PV=null;rr()}},700);return}
+  X.att.bridge=(X.att.bridge||0)+1;X.pass.bridge=true;
+  X.res={ok:true,html:`<div class="small">${ar(B.list.length)} مواضع وصل، أخطاؤك ${ar(B.errs)}.${B.errs?' كرّر الوصل بين الآيتين في تسميعك.':' ممتاز.'}</div>`};rr();
+}
 function tyDone(st,sm){
   if(X.iso&&st==='write'){
     const ok=sm.errs===0;
@@ -1285,7 +1351,7 @@ function startQuiz(kind,o){
   PV=null;TY=null;ui.ov='quiz';render();
 }
 const qcur=()=>Q.qs[Q.qi];
-function viewQuiz(){
+function viewQuizRaw(){
   const T={page:'مراجعة صفحة '+(Q.p?ar(Q.p):''),free:'مراجعة صفحة '+(Q.p?ar(Q.p):''),weak:'نقاط الضعف'}[Q.kind];
   let h=head(T,Q.chain?chainSub():Q.stage==='q'?`سؤال ${ar(Q.qi+1)} من ${ar(Q.qs.length)}${Q.round>1?' · إعادة':''}`:'');
   if(Q.stage==='done')return h+quizDone();
@@ -1300,6 +1366,11 @@ function viewQuiz(){
   if(Q.pick!==null){const ok=q.opts[Q.pick].ok;h+=`<div class="card stack" style="border-color:var(--${ok?'good':'bad'})"><b>${ok?'صحيح ✓':'خطأ'}</b>${ok?'':`<div class="small muted">${esc(q.t==='n'?label(q.n):q.t==='m'?(q.opts.find(o=>o.ok).t):label(q.i))}</div>`}${ok?'':'<button class="btn ghost" data-act="qforgive">كان جوابي صحيحًا، اعتبرها صحيحة</button>'}<button class="btn primary" data-act="qnext">${Q.qi+1>=Q.qs.length?'انتهى':'التالي'}</button></div>`}
   return h+'</div>';
 }
+function viewQuiz(){
+  const r=viewQuizRaw(),M='<div id="pv"></div>',i=r.indexOf(M);
+  if(i<0)return r;
+  return r.slice(0,i)+M+'<div id="dock" class="dock">'+r.slice(i+M.length)+'</div>';
+}
 function qStyle(){
   if(Q.stage==='fix'){const s=new Set(Q.fix);return(g,i)=>s.has(i)?{c:'tg'}:{c:'dim'}}
   const q=qcur(),done=Q.pick!==null;
@@ -1313,7 +1384,6 @@ function mountQ(){
   if(Q.stage==='fix')p=A[Q.fix[0]].pg;
   else{const q=qcur();p=q.t==='c'?GP[A[q.i].g0+q.k]:q.t==='m'?GP[A[q.i].g0+q.nx]:A[q.n].pg}
   mountPage(p,{st:qStyle()});
-  if(Q.stage==='q'){const q=qcur(),g=q.t==='c'?A[q.i].g0+q.k:q.t==='m'?A[q.i].g0+q.nx:A[q.i].g0;setTimeout(()=>{const el=document.querySelector('#pv .mw[data-g="'+g+'"]');if(el)el.scrollIntoView({block:'center'})},60)}
 }
 function qans(k){
   if(Q.pick!==null)return;const q=qcur();Q.pick=k;const ok=!!q.opts[k].ok;
@@ -1846,7 +1916,7 @@ function viewPre(){
   <div id="dock" class="dock"><div class="row">${r.k>0?'<button class="btn grow" data-act="prenav" data-v="-1">السابقة</button>':''}${last?'<button class="btn primary grow" data-act="predone">أتممتُ القراءة ✓</button>':'<button class="btn primary grow" data-act="prenav" data-v="1">التالية</button>'}</div></div>`;
   const list=pageAyahs(p),j=Math.min(r.j,list.length-1),cur=list[j],lastA=j>=list.length-1;
   const mc=mutAlert([cur]);
-  let h=hd+`<div class="row between sbar"><span class="small muted">آية ${ar(j+1)} من ${ar(list.length)}</span><span class="row">${mc?'<button class="btn sm ghost" data-act="tmut">⚠ متشابه</button>':''}${sw}</span></div>`;
+  let h=hd+`<div class="row between sbar"><span class="small muted">آية ${ar(j+1)}/${ar(list.length)} · ${sw}</span><span class="row">${r.k>0?'<button class="btn sm ghost" data-act="prpg" data-v="-1">‹ السابقة</button>':''}${!last?'<button class="btn sm ghost" data-act="prpg" data-v="1">التالية ›</button>':''}${mc?'<button class="btn sm ghost" data-act="tmut">⚠</button>':''}</span></div>`;
   if(mc&&ui.mo)h+=mc;
   h+='<div id="pv"></div>';
   const pats=prePats(p),pt=pats[j]||{t:'-'};
@@ -1873,7 +1943,8 @@ const PRA={
   prmode:()=>{PRE.mode=preInter()?'0':'1';S.set.preMode=PRE.mode;PRE.j=0;PRE.q=null;save();rr()},
   prpick:t=>{const q=PRE.q;if(!q||q.pick!==null)return;q.pick=+t.dataset.k;PRE.qd=q.p+':'+q.j;rr();
     if(S.set.preAuto!=='0'){clearTimeout(PRE.tm);PRE.tm=setTimeout(()=>{if(PRE&&ui.ov==='pre'&&PRE.q===q)PRA.prnext()},q.opts[q.pick].ok?900:2500)}},
-  prback:()=>{PRE.j=Math.max(0,PRE.j-1);PRE.q=null;rr()},
+  prback:()=>{if(PRE.j>0)PRE.j--;else if(PRE.k>0){PRE.k--;PRE.j=Math.max(0,pageAyahs(PRE.pages[PRE.k]).length-1)}PRE.q=null;rr()},
+  prpg:t=>{const n=PRE.k+(+t.dataset.v);if(n<0||n>=PRE.pages.length)return;PRE.k=n;PRE.j=0;PRE.q=null;rr()},
   prnext:()=>{
     clearTimeout(PRE.tm);
     const list=pageAyahs(PRE.pages[PRE.k]);
@@ -2338,6 +2409,9 @@ const A_={
   tyskip:()=>{tySkip();const w=$('#wi');if(w)w.focus()},
   tyback:()=>tyBack(),
   tydone:()=>{if(TY&&TY.mode==='test'&&TY.typed.length&&!TY.done)tyFinish()},
+  spgn:t=>SESSPG(+t.dataset.v),
+  tsp:()=>{ui.sp=!ui.sp;rr()},
+  spt:t=>{const i=+t.dataset.i,k=+t.dataset.k;S.sp=S.sp||{};const a=new Set(S.sp[i]||[]);a.has(k)?a.delete(k):a.add(k);if(a.size)S.sp[i]=[...a];else delete S.sp[i];save();startSession('new')},
   tsd:()=>{ui.sd=!ui.sd;rr()},
   tmut:()=>{ui.mo=!ui.mo;rr()},
   isolate:t=>{const a=+t.dataset.a;X.iso={a,ph:0};X.res=null;X.init=false;X.over='type';X.c=0;TY=null;O=null;PV=null;rr()},
