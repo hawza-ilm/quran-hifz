@@ -25,6 +25,8 @@
   --ui:'Thmanyah Sans','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;--body:'Thmanyah Text','Thmanyah Sans',serif;--disp:'Thmanyah Display','Thmanyah Text',serif; --quran:'Thmanyah Text','Scheherazade New','Traditional Arabic','Noto Naskh Arabic',serif;
   color-scheme:light;
 }
+@font-face{font-family:"DK Old Madina";font-weight:400;src:url(DKOldMadina.woff) format("woff");font-display:swap}
+:root[data-qf="dk"]{--quran:"DK Old Madina","KFGQPC Hafs","Thmanyah Text",serif}
 :root[data-qf="hafs"]{--quran:"KFGQPC Hafs","Thmanyah Text","Scheherazade New","Traditional Arabic",serif}
 :root[data-theme="dark"],:root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -158,6 +160,13 @@ button,.btn,.chip,.pill,.nav button,.seg button,input,select,textarea,label,.pg,
 .hero{background:#a6e5bb!important;border-color:#a6e5bb!important;color:#0d1f17}.hero .muted{color:#2c5a3f}.hero h2{font-size:24px}
 .pill{font-weight:500}
 .les .bar{height:10px}.les .arrans{min-height:56px;border-bottom:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}.les .arrans .opt{min-height:40px;padding:6px 10px;font-size:20px}.les .fb{border-radius:12px;padding:10px 12px}.les .fb.ok{background:var(--good-soft);color:var(--good)}.les .fb.no{background:var(--bad-soft);color:var(--bad)}.les input.lin{width:100%;font-family:var(--quran);font-size:22px;padding:10px;border:1px solid var(--line);border-radius:12px;text-align:center}
+
+.dock{position:sticky;bottom:0;background:var(--bg);padding:6px 0 2px;z-index:3}
+.dock .card{margin:0}.dock .stk{position:static;box-shadow:none;padding:0}.dock .opts,.dock .opts.row2{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.dock .opts .opt{flex:0 0 auto;min-width:44%;min-height:52px;font-size:20px;white-space:normal}
+.sbar{margin:2px 0}.sbar .btn{white-space:nowrap}
+.sdet{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:4px 0;background:var(--card)}
+.ov.fp{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -456,10 +465,25 @@ function fit(root){
     mp.dataset.fs=fs;
   });
 }
+function fullFit(el){
+  const mp=el.querySelector('.mp');if(!mp)return;mp.classList.add('rd');
+  const dock=document.getElementById('dock'),ov=document.getElementById('ovroot');
+  const vh=window.visualViewport?visualViewport.height:innerHeight;
+  const top=el.getBoundingClientRect().top+(ov?ov.scrollTop:0),dh=dock?dock.getBoundingClientRect().height:0;
+  const H=Math.max(260,vh-top-dh-58);
+  let fs=Math.min(40,(H-46)/(15*2.0+.2));
+  mp.dataset.fs=fs;mp.style.fontSize=fs+'px';fit(el);
+  fs=+mp.dataset.fs;
+  let lh=(H-46)/15;lh=Math.max(fs*1.5,Math.min(fs*3.2,lh));
+  mp.style.setProperty('--lhpx',lh+'px');
+}
 function mountPage(p,o){
   PV={p,o};const el=$('#pv');if(!el)return;
   el.innerHTML=pageHtml(p,o);fit(el);
+  if(document.getElementById('dock'))fullFit(el);
 }
+window.addEventListener('resize',()=>{const el=document.getElementById('pv');if(el&&document.getElementById('dock')&&ui.ov!=='read')fullFit(el)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const el=document.getElementById('pv');if(el&&document.getElementById('dock')&&ui.ov!=='read')fullFit(el)});
 function refreshWord(g){
   if(!PV||PV.p!==GP[g])return;
   const el=document.querySelector('#pv .mw[data-g="'+g+'"]');
@@ -717,7 +741,7 @@ function render(){
   afterRender();
 }
 function afterRender(){
-  document.documentElement.dataset.qf=(S&&S.set&&S.set.qfont)||'hafs';
+  document.documentElement.dataset.qf=(S&&S.set&&S.set.qfont)||'dk';
   if(ui.ov==='sess')mountStep();
   else if(ui.ov==='quiz')mountQ();
   else if(ui.ov==='free')mountFree();
@@ -853,7 +877,7 @@ function viewSet(){const s=S.set;
   <label>الانتقال التلقائي بعد الإجابة<select data-bind="set.preAuto"><option value="1" ${s.preAuto!=='0'?'selected':''}>نعم</option><option value="0" ${s.preAuto==='0'?'selected':''}>لا، أضغط تابع</option></select></label>
   <label>الأسئلة في القراءة التفاعلية<select data-bind="set.preQ"><option value="" ${!s.preQ?'selected':''}>على كل آية</option><option value="2" ${s.preQ==='2'?'selected':''}>على نصف الآيات</option><option value="3" ${s.preQ==='3'?'selected':''}>على ثلث الآيات</option></select></label>
   <label>طريقة قراءة المقدار القادم<select data-bind="set.preMode"><option value="" ${s.preMode!=='1'?'selected':''}>عادية</option><option value="1" ${s.preMode==='1'?'selected':''}>تفاعلية (آية آية مع أسئلة خاطفة)</option></select></label>
-  <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont!=='thm'?'selected':''}>عثمان طه (حفص)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
+  <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont==='hafs'?'selected':''}>عثمان طه (حفص)</option><option value="dk" ${!s.qfont||s.qfont==='dk'?'selected':''}>مصحف المدينة القديم (DigitalKhatt)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
   <label>إبقاء الشاشة نشطة أثناء استخدام التطبيق<select data-bind="set.wake"><option value="" ${s.wake!=='1'?'selected':''}>لا</option><option value="1" ${s.wake==='1'?'selected':''}>نعم</option></select></label>
   <label>تخطّي الخطوات الأسهل عند الإتقان<select data-bind="set.adapt"><option value="1" ${s.adapt!=='0'?'selected':''}>نعم</option><option value="0" ${s.adapt==='0'?'selected':''}>لا</option></select></label>
   <label>درس قصير في نهاية جلسة الحفظ<select data-bind="set.lessonEnd"><option value="" ${s.lessonEnd!=='1'?'selected':''}>لا</option><option value="1" ${s.lessonEnd==='1'?'selected':''}>نعم</option></select></label>
@@ -1030,14 +1054,22 @@ function mutAlert(list){
 }
 function viewSess(){
   const nm=X.kind==='try'?'جرّب حفظك الجديد':X.kind==='rl'?'درس مراجعة سريع':X.kind==='les'?'درس قصير':X.kind==='new'?'جلسة حفظ '+(X.count?ar(X.n+1):'للتدريب'):'تثبيت ما حفظته أمس';
-  let h=head(nm,X.kind==='rl'?'من كل ما حفظتَه':rangeLabel(X.items[0],X.items.at(-1)))+stepBar();
-  if(X.view==='final')return h+finalPanel();
-  h+='<div class="row">'+((X.si>0||X.over)?'<button class="btn sm ghost" data-act="sback">↩ الخطوة السابقة</button>':'')+'<button class="btn sm ghost" data-act="sstep">تخطَّ هذه الخطوة</button><button class="btn sm ghost" data-act="skipAll">أنهِ كل الخطوات</button></div>';
-  const st=curStep();
-  const cm=!X.over&&X.meta[X.si];
-  if(cm&&X.K>1){const sg=X.segs[cm.k];h+=`<div class="card" style="padding:8px 12px"><div class="small muted">المقطع ${ar(cm.k+1)} من ${ar(X.K)}${cm.cum?' · مراجعة تراكمية لما سبق':''}</div>${cm.cum?'':`<div class="q" style="font-size:19px">${esc(wordsRange(cm.lo,cm.hi))}</div>`}</div>`}
-  h+=`<div class="small muted">${HINTS[st]()}</div>`+(st==='read'&&!X.over?mutAlert():'')+`${pgNav()}<div id="pv"></div>`;
+  let h=head(nm,X.kind==='rl'?'من كل ما حفظتَه':rangeLabel(X.items[0],X.items.at(-1)));
+  if(X.view==='final')return h+stepBar()+finalPanel();
+  const st=curStep(),cm=!X.over&&X.meta[X.si];
+  const full=!['type','write','cloze','lesson','link'].includes(st);
+  const ctrls='<div class="row">'+((X.si>0||X.over)?'<button class="btn sm ghost" data-act="sback">↩ الخطوة السابقة</button>':'')+'<button class="btn sm ghost" data-act="sstep">تخطَّ هذه الخطوة</button><button class="btn sm ghost" data-act="skipAll">أنهِ كل الخطوات</button></div>';
+  const seg=(cm&&X.K>1)?(()=>{const sg=X.segs[cm.k];return`<div class="card" style="padding:8px 12px"><div class="small muted">المقطع ${ar(cm.k+1)} من ${ar(X.K)}${cm.cum?' · مراجعة تراكمية لما سبق':''}</div>${cm.cum?'':`<div class="q" style="font-size:19px">${esc(wordsRange(cm.lo,cm.hi))}</div>`}</div>`})():'';
+  const mc=st==='read'&&!X.over?mutAlert():'';
+  const chip=mc?`<button class="btn sm ghost" data-act="tmut">⚠ متشابه</button>`:'';
+  const bar=`<div class="row between sbar"><button class="btn sm ghost" data-act="tsd">خطوة ${ar(Math.min(X.si+1,X.steps.length))} من ${ar(X.steps.length)} · ${STEPN[st]} ${ui.sd?'▴':'▾'}</button><span class="row">${chip}</span></div>`;
+  const det=ui.sd?`<div class="sdet">${stepBar()}${ctrls}<div class="small muted">${HINTS[st]()}</div>${seg}${pgNav()}</div>`:'';
   prepO(st);
+  if(full){
+    h+=bar+det+(mc&&ui.mo?mc:'')+'<div id="pv"></div>'+`<div id="dock" class="dock">${X.res?resPanel(st):ctl(st)}</div>`;
+    return h;
+  }
+  h+=bar+det+(mc&&ui.mo?mc:'')+`<div class="small muted">${HINTS[st]()}</div>${pgNav()}<div id="pv"></div>`;
   if(X.res)return h+resPanel(st);
   return h+ctl(st);
 }
@@ -1166,7 +1198,7 @@ function advance(){
   stepRecord();
   let skipped=0;
   const cs=X.steps[X.si],cm0=X.meta[X.si],clean=!X.over&&((cs==='fade'||cs==='first')&&X.rev.size===0||cs==='write'&&(X.att.write||0)<=wlRounds().length&&X.pass.write&&!Object.keys(X.stum).length);
-  X.wl=0;X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;
+  ui.mo=false;  X.wl=0;X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;
   if(X.over)X.over=null;else{
     X.si++;
     if(clean&&S.set.adapt!=='0'){
@@ -1440,11 +1472,10 @@ function viewFree(){
   else if(FR.all)bar='<div class="small muted">الآيات ظاهرة للقراءة. اضغط «أخفِ الكل» لتختبر نفسك.</div>';
   else if(FR.rev.has(FR.cur))bar=`<div class="small">${esc(label(FR.cur))}: هل حفظتَها؟</div><div class="row"><button class="btn good grow" data-act="fmark" data-v="1">حفظتُها ✓</button><button class="btn bad grow" data-act="fmark" data-v="0">نسيتُها ✗</button></div>`;
   else bar=`<div class="row between"><button class="btn sm" data-act="vrec" id="vrecb">🎙 سمّع بصوتك</button><span class="small muted" id="vprog"></span></div><div class="small muted">اقرأ الآية المظلَّلة من حفظك، ثم أظهرها لتتأكد. ${esc(label(FR.cur))}</div><button class="btn primary" data-act="fshow">أظهر الآية</button>`;
-  return h+`<div class="stk">${bar}</div>`;
+  return h+`<div id="dock" class="dock">${bar}</div>`;
 }
 function mountFree(){
   mountPage(FR.p,{st:freeStyle});
-  if(FR.cur!=null&&!FR.fin){const g=A[FR.cur].g0;setTimeout(()=>{const el=document.querySelector('#pv .mw[data-g="'+g+'"]');if(el)el.scrollIntoView({block:'center'})},60)}
 }
 function freeMark(ok){
   const i=FR.cur;if(i==null)return;
@@ -1810,21 +1841,22 @@ function preQ(list){
 function viewPre(){
   const r=PRE,p=r.pages[r.k],last=r.k===r.pages.length-1;
   const hd=head('قراءة المقدار القادم',`صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))} · ${ar(r.k+1)} من ${ar(r.pages.length)}`);
-  const sw=`<div class="row"><button class="btn sm ghost" data-act="prmode">${preInter()?'التحوّل إلى القراءة العادية':'التحوّل إلى القراءة التفاعلية'}</button></div>`;
-  if(!preInter())return hd+sw+
-  `<div class="small muted">${r.k===0?'المظلَّل هو ما لم تحفظه بعد من صفحة الحفظ. اقرأه بتمهّل وبصوت مسموع.':'اقرأ الصفحة بتمهّل وبصوت مسموع.'}</div><div id="pv"></div>
-  <div class="stk"><div class="row">${r.k>0?'<button class="btn grow" data-act="prenav" data-v="-1">السابقة</button>':''}${last?'<button class="btn primary grow" data-act="predone">أتممتُ القراءة ✓</button>':'<button class="btn primary grow" data-act="prenav" data-v="1">التالية</button>'}</div></div>`;
+  const sw=`<button class="btn sm ghost" data-act="prmode">${preInter()?'القراءة العادية':'القراءة التفاعلية'}</button>`;
+  if(!preInter())return hd+`<div class="row between sbar"><span class="small muted">${r.k===0?'المظلَّل هو ما لم تحفظه بعد':'اقرأ بتمهّل وبصوت مسموع'}</span>${sw}</div><div id="pv"></div>
+  <div id="dock" class="dock"><div class="row">${r.k>0?'<button class="btn grow" data-act="prenav" data-v="-1">السابقة</button>':''}${last?'<button class="btn primary grow" data-act="predone">أتممتُ القراءة ✓</button>':'<button class="btn primary grow" data-act="prenav" data-v="1">التالية</button>'}</div></div>`;
   const list=pageAyahs(p),j=Math.min(r.j,list.length-1),cur=list[j],lastA=j>=list.length-1;
-  let h=hd+sw+`<div class="small muted">آية ${ar(j+1)} من ${ar(list.length)}. اقرأ المظلَّلة بصوت مسموع ثم تابع.</div>`;
-  h+=mutAlert([cur]);
+  const mc=mutAlert([cur]);
+  let h=hd+`<div class="row between sbar"><span class="small muted">آية ${ar(j+1)} من ${ar(list.length)}</span><span class="row">${mc?'<button class="btn sm ghost" data-act="tmut">⚠ متشابه</button>':''}${sw}</span></div>`;
+  if(mc&&ui.mo)h+=mc;
   h+='<div id="pv"></div>';
   const pats=prePats(p),pt=pats[j]||{t:'-'};
   const needQ=pt.t!=='-'&&r.qd!==p+':'+j;
+  let dk;
   if(needQ){
     const q=preQ(list);
-    h+=`<div class="stk">${q.tx.pre?`<div class="card q" dir="rtl">${esc(q.tx.pre)}</div>`:''}<div class="small"><b>${q.tx.q}</b></div><div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick===k?(o.ok?'right':'wrongo'):''}" data-act="prpick" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>${q.pick!==null?(S.set.preAuto!=='0'?'<button class="btn ghost" data-act="prnext">التالية الآن</button>':'<button class="btn primary" data-act="prnext">تابع</button>'):''}</div>`;
-  }else h+=`<div class="stk"><button class="btn primary" data-act="prnext">${lastA?(last?'أتممتُ القراءة ✓':'الصفحة التالية'):'قرأتُها، التالية'}</button>${j>0?'<button class="btn ghost" data-act="prback">↩ السابقة</button>':''}</div>`;
-  return h;
+    dk=`<div class="stk">${q.tx.pre?`<div class="card q" dir="rtl" style="padding:4px 10px;font-size:19px">${esc(q.tx.pre)}</div>`:''}<div class="small"><b>${q.tx.q}</b></div><div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick===k?(o.ok?'right':'wrongo'):''}" data-act="prpick" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>${q.pick!==null?(S.set.preAuto!=='0'?'<button class="btn ghost" data-act="prnext">التالية الآن</button>':'<button class="btn primary" data-act="prnext">تابع</button>'):''}</div>`;
+  }else dk=`<div class="row"><button class="btn primary grow" data-act="prnext">${lastA?(last?'أتممتُ القراءة ✓':'الصفحة التالية'):'قرأتُها، التالية'}</button>${j>0?'<button class="btn ghost" data-act="prback">↩</button>':''}</div>`;
+  return h+`<div id="dock" class="dock">${dk}</div>`;
 }
 function mountPre(){
   const p=PRE.pages[PRE.k];
@@ -2306,6 +2338,8 @@ const A_={
   tyskip:()=>{tySkip();const w=$('#wi');if(w)w.focus()},
   tyback:()=>tyBack(),
   tydone:()=>{if(TY&&TY.mode==='test'&&TY.typed.length&&!TY.done)tyFinish()},
+  tsd:()=>{ui.sd=!ui.sd;rr()},
+  tmut:()=>{ui.mo=!ui.mo;rr()},
   isolate:t=>{const a=+t.dataset.a;X.iso={a,ph:0};X.res=null;X.init=false;X.over='type';X.c=0;TY=null;O=null;PV=null;rr()},
   isoBack:()=>{X.iso=null;X.res=null;X.init=false;TY=null;O=null;PV=null;rr()},
   retry:()=>{X.iso=null;X.res=null;X.init=false;TY=null;O=null;PV=null;rr()},
