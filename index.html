@@ -465,6 +465,9 @@ function fit(root){
     mp.dataset.fs=fs;
   });
 }
+/* full-page layout (page fits the screen, controls docked at the bottom) is optional: off = the earlier scrolling layout */
+const FP=()=>S&&S.set&&S.set.fullpg==='1';
+const dockOpen=()=>FP()?'<div id="dock" class="dock">':'<div class="stk">';
 function fullFit(el){
   const mp=el.querySelector('.mp');if(!mp)return;mp.classList.add('rd');
   const dock=document.getElementById('dock'),ov=document.getElementById('ovroot');
@@ -893,6 +896,7 @@ function viewSet(){const s=S.set;
   <label>الانتقال التلقائي بعد الإجابة<select data-bind="set.preAuto"><option value="1" ${s.preAuto!=='0'?'selected':''}>نعم</option><option value="0" ${s.preAuto==='0'?'selected':''}>لا، أضغط تابع</option></select></label>
   <label>الأسئلة في القراءة التفاعلية<select data-bind="set.preQ"><option value="" ${!s.preQ?'selected':''}>على كل آية</option><option value="2" ${s.preQ==='2'?'selected':''}>على نصف الآيات</option><option value="3" ${s.preQ==='3'?'selected':''}>على ثلث الآيات</option></select></label>
   <label>طريقة قراءة المقدار القادم<select data-bind="set.preMode"><option value="" ${s.preMode!=='1'?'selected':''}>عادية</option><option value="1" ${s.preMode==='1'?'selected':''}>تفاعلية (آية آية مع أسئلة خاطفة)</option></select></label>
+  <label>عرض الصفحة في الجلسات والقراءة<select data-bind="set.fullpg"><option value="" ${s.fullpg!=='1'?'selected':''}>كالسابق (تمرير)</option><option value="1" ${s.fullpg==='1'?'selected':''}>كاملة بلا تمرير</option></select></label>
   <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont==='hafs'?'selected':''}>عثمان طه (حفص)</option><option value="dk" ${!s.qfont||s.qfont==='dk'?'selected':''}>مصحف المدينة القديم (DigitalKhatt)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
   <label>إبقاء الشاشة نشطة أثناء استخدام التطبيق<select data-bind="set.wake"><option value="" ${s.wake!=='1'?'selected':''}>لا</option><option value="1" ${s.wake==='1'?'selected':''}>نعم</option></select></label>
   <label>تخطّي الخطوات الأسهل عند الإتقان<select data-bind="set.adapt"><option value="1" ${s.adapt!=='0'?'selected':''}>نعم</option><option value="0" ${s.adapt==='0'?'selected':''}>لا</option></select></label>
@@ -1108,11 +1112,11 @@ function viewSess(){
   prepO(st);
   if(ui.sp&&canSplit())h+=splitPanel();
   if(st==='bridge'&&X.br){const b=X.br.list[X.br.bi];h+=`<div class="card q" dir="rtl" style="padding:6px 10px"><div class="small muted">${esc(sName(A[b.p].s))} · آية ${ar(A[b.p].a)} (${ar(X.br.bi+1)} من ${ar(X.br.list.length)}) · ما بعدها؟</div>…${esc(A[b.p].w.slice(-6).join(' '))}</div>`}
-  if(full){
+  if(full&&FP()){
     h+=bar+det+(mc&&ui.mo?mc:'')+'<div id="pv"></div>'+`<div id="dock" class="dock">${X.res?resPanel(st):ctl(st)}</div>`;
     return h;
   }
-  h+=bar+det+(mc&&ui.mo?mc:'')+`<div class="small muted">${HINTS[st]()}</div>${pgNav()}<div id="pv"></div>`;
+  h+=bar+det+(mc&&ui.mo?mc:'')+'<div id="pv"></div>';
   if(X.res)return h+resPanel(st);
   return h+ctl(st);
 }
@@ -1369,7 +1373,7 @@ function viewQuizRaw(){
 function viewQuiz(){
   const r=viewQuizRaw(),M='<div id="pv"></div>',i=r.indexOf(M);
   if(i<0)return r;
-  return r.slice(0,i)+M+'<div id="dock" class="dock">'+r.slice(i+M.length)+'</div>';
+  return r.slice(0,i)+M+(FP()?'<div id="dock" class="dock">'+r.slice(i+M.length)+'</div>':r.slice(i+M.length));
 }
 function qStyle(){
   if(Q.stage==='fix'){const s=new Set(Q.fix);return(g,i)=>s.has(i)?{c:'tg'}:{c:'dim'}}
@@ -1542,7 +1546,7 @@ function viewFree(){
   else if(FR.all)bar='<div class="small muted">الآيات ظاهرة للقراءة. اضغط «أخفِ الكل» لتختبر نفسك.</div>';
   else if(FR.rev.has(FR.cur))bar=`<div class="small">${esc(label(FR.cur))}: هل حفظتَها؟</div><div class="row"><button class="btn good grow" data-act="fmark" data-v="1">حفظتُها ✓</button><button class="btn bad grow" data-act="fmark" data-v="0">نسيتُها ✗</button></div>`;
   else bar=`<div class="row between"><button class="btn sm" data-act="vrec" id="vrecb">🎙 سمّع بصوتك</button><span class="small muted" id="vprog"></span></div><div class="small muted">اقرأ الآية المظلَّلة من حفظك، ثم أظهرها لتتأكد. ${esc(label(FR.cur))}</div><button class="btn primary" data-act="fshow">أظهر الآية</button>`;
-  return h+`<div id="dock" class="dock">${bar}</div>`;
+  return h+`${dockOpen()}${bar}</div>`;
 }
 function mountFree(){
   mountPage(FR.p,{st:freeStyle});
@@ -1913,7 +1917,7 @@ function viewPre(){
   const hd=head('قراءة المقدار القادم',`صفحة ${ar(p)} · ${esc(sName(pageSurah(p)))} · ${ar(r.k+1)} من ${ar(r.pages.length)}`);
   const sw=`<button class="btn sm ghost" data-act="prmode">${preInter()?'القراءة العادية':'القراءة التفاعلية'}</button>`;
   if(!preInter())return hd+`<div class="row between sbar"><span class="small muted">${r.k===0?'المظلَّل هو ما لم تحفظه بعد':'اقرأ بتمهّل وبصوت مسموع'}</span>${sw}</div><div id="pv"></div>
-  <div id="dock" class="dock"><div class="row">${r.k>0?'<button class="btn grow" data-act="prenav" data-v="-1">السابقة</button>':''}${last?'<button class="btn primary grow" data-act="predone">أتممتُ القراءة ✓</button>':'<button class="btn primary grow" data-act="prenav" data-v="1">التالية</button>'}</div></div>`;
+  ${dockOpen()}<div class="row">${r.k>0?'<button class="btn grow" data-act="prenav" data-v="-1">السابقة</button>':''}${last?'<button class="btn primary grow" data-act="predone">أتممتُ القراءة ✓</button>':'<button class="btn primary grow" data-act="prenav" data-v="1">التالية</button>'}</div></div>`;
   const list=pageAyahs(p),j=Math.min(r.j,list.length-1),cur=list[j],lastA=j>=list.length-1;
   const mc=mutAlert([cur]);
   let h=hd+`<div class="row between sbar"><span class="small muted">آية ${ar(j+1)}/${ar(list.length)} · ${sw}</span><span class="row">${r.k>0?'<button class="btn sm ghost" data-act="prpg" data-v="-1">‹ السابقة</button>':''}${!last?'<button class="btn sm ghost" data-act="prpg" data-v="1">التالية ›</button>':''}${mc?'<button class="btn sm ghost" data-act="tmut">⚠</button>':''}</span></div>`;
@@ -1926,7 +1930,7 @@ function viewPre(){
     const q=preQ(list);
     dk=`<div class="stk">${q.tx.pre?`<div class="card q" dir="rtl" style="padding:4px 10px;font-size:19px">${esc(q.tx.pre)}</div>`:''}<div class="small"><b>${q.tx.q}</b></div><div class="opts">${q.opts.map((o,k)=>`<button class="opt ${q.pick===k?(o.ok?'right':'wrongo'):''}" data-act="prpick" data-k="${k}">${esc(o.t)}</button>`).join('')}</div>${q.pick!==null?(S.set.preAuto!=='0'?'<button class="btn ghost" data-act="prnext">التالية الآن</button>':'<button class="btn primary" data-act="prnext">تابع</button>'):''}</div>`;
   }else dk=`<div class="row"><button class="btn primary grow" data-act="prnext">${lastA?(last?'أتممتُ القراءة ✓':'الصفحة التالية'):'قرأتُها، التالية'}</button>${j>0?'<button class="btn ghost" data-act="prback">↩</button>':''}</div>`;
-  return h+`<div id="dock" class="dock">${dk}</div>`;
+  return h+(needQ&&!FP()?dk:`${dockOpen()}${dk}</div>`);
 }
 function mountPre(){
   const p=PRE.pages[PRE.k];
