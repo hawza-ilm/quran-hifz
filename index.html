@@ -25,6 +25,21 @@
   --ui:'Thmanyah Sans','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;--body:'Thmanyah Text','Thmanyah Sans',serif;--disp:'Thmanyah Display','Thmanyah Text',serif; --quran:'Thmanyah Text','Scheherazade New','Traditional Arabic','Noto Naskh Arabic',serif;
   color-scheme:light;
 }
+:root{--t1:#1b7a43;--t1s:#d9f0e0;--t2:#1d5fa8;--t2s:#dce9f7;--t3:#9a5b0a;--t3s:#fbeed3;--s1:var(--accent);--s1s:var(--accent-soft);--s2:var(--accent);--s2s:var(--accent-soft);--s3:var(--muted);--s3s:var(--line)}
+:root[data-stages="1"]{--s1:var(--t1);--s1s:var(--t1s);--s2:var(--t2);--s2s:var(--t2s);--s3:var(--t3);--s3s:var(--t3s)}
+:root[data-ct="blue"]{--bg:#f2f6fb;--ink:#14283d;--muted:#566b82;--line:#d2dde9;--accent:#1d5fa8;--accent-soft:#dce9f7;--t1:#1b7a43;--t1s:#d9f0e0;--t2:#1d5fa8;--t2s:#dce9f7;--t3:#9a5b0a;--t3s:#fbeed3}
+:root[data-ct="violet"]{--bg:#f6f3fa;--ink:#2a1f3d;--muted:#6a5d80;--line:#ddd5ea;--accent:#6b3fa0;--accent-soft:#eadff5;--t1:#1b7a43;--t1s:#d9f0e0;--t2:#6b3fa0;--t2s:#eadff5;--t3:#a3481f;--t3s:#fae3d8}
+:root[data-ct="gold"]{--bg:#f8f3e8;--card:#fffdf6;--ink:#3a2f1c;--muted:#7a6a4f;--line:#e4d9bf;--page:#fffbea;--accent:#8a5a12;--accent-soft:#f3e4c0;--t1:#2f6b2a;--t1s:#e1efd6;--t2:#8a5a12;--t2s:#f3e4c0;--t3:#7a3b2e;--t3s:#f3dcd6}
+:root[data-ct="gray"]{--bg:#f3f3f3;--ink:#222;--muted:#666;--line:#d9d9d9;--accent:#3d4a57;--accent-soft:#e3e7eb;--t1:#1b7a43;--t1s:#d9f0e0;--t2:#3d4a57;--t2s:#e3e7eb;--t3:#9a5b0a;--t3s:#fbeed3}
+.dc{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;overflow:hidden}.dc.td{border-color:var(--accent);border-width:2px}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 4px 12px;background:var(--bg);font-size:14px}.dc.td .dh{background:var(--accent-soft)}
+.dr{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 12px;border-top:1px solid var(--line);font-size:14px;align-items:start}.dr .stg{text-align:center;padding:1px 0}
+.wkh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--accent-soft);color:var(--ink);border:0;border-radius:10px;padding:8px 12px;margin-bottom:8px;font:inherit;text-align:start;cursor:pointer}
+#pv .mp{margin-inline:-11px}.ph{font-size:var(--phs,12px)!important}
+.thm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.thm button{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font:inherit;color:var(--ink);cursor:pointer}
+.thm button.on{border-color:var(--accent)}.thm .sw{display:flex;height:22px;border-radius:6px;overflow:hidden;margin-bottom:6px;border:1px solid var(--line)}.thm .sw i{flex:1}
+.stg{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:0 8px}
 @font-face{font-family:"DK Old Madina";font-weight:400;src:url(DKOldMadina.woff) format("woff");font-display:swap}
 :root[data-qf="dk"]{--quran:"DK Old Madina","KFGQPC Hafs","Thmanyah Text",serif}
 :root[data-qf="hafs"]{--quran:"KFGQPC Hafs","Thmanyah Text","Scheherazade New","Traditional Arabic",serif}
@@ -86,9 +101,9 @@ label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
 .bars{display:flex;gap:4px;align-items:flex-end;height:60px}.bars i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:3px}
 /* ---- mushaf page ---- */
-.mp{background:var(--page);border:3px double var(--accent);border-radius:8px;padding:8px 6px;font-family:var(--quran);font-size:22px;direction:rtl;color:#1b1b1b}
+.mp{background:var(--page);border:3px double var(--accent);border-radius:8px;padding:6px 2px;font-family:var(--quran);font-size:22px;direction:rtl;color:#1b1b1b}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:6px;font-family:var(--ui);font-size:12px;color:var(--accent);padding:0 2px 5px;border-bottom:1px solid var(--line);margin-bottom:4px;white-space:nowrap}.ph .sn{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis}.ph .pb{font-weight:600;background:var(--accent-soft);border-radius:99px;padding:0 8px}
-.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;line-height:2.15;min-height:2.15em;padding:0 2px;column-gap:.28em}
+.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;line-height:2.15;min-height:2.15em;padding:0 1px;column-gap:.14em}
 .ln.sh{justify-content:center;column-gap:.45em}
 .ln.hd{justify-content:center;background:var(--accent-soft);border-radius:6px;color:var(--accent);font-size:.8em;margin:2px 0;font-family:var(--ui);font-weight:600}
 .ln.bs{justify-content:center;font-size:.85em}
@@ -479,15 +494,18 @@ function pageHtml(p,o){
   });
   return h+'</div>';
 }
+/* page size: as large as the width allows (auto), or a bit smaller by choice */
+const pgMax=()=>64*({m:.9,s:.8}[S&&S.set&&S.set.pgsz]||1);
+function refit(){const el=document.getElementById('pv');if(!el||document.getElementById('dock'))return;el.querySelectorAll('.mp').forEach(m=>{delete m.dataset.fs});fit(el)}
 function fit(root){
   (root||document).querySelectorAll('.mp').forEach(mp=>{
-    let fs=+mp.dataset.fs||26;mp.style.fontSize=fs+'px';
-    for(let it=0;it<16;it++){
+    let fs=+mp.dataset.fs||pgMax();mp.style.fontSize=fs+'px';
+    for(let it=0;it<40;it++){
       let over=false;
       mp.querySelectorAll('.ln:not(.hd):not(.bs)').forEach(l=>{if(l.scrollWidth>l.clientWidth+1)over=true});
-      if(!over)break;fs*=.94;mp.style.fontSize=fs+'px';
+      if(!over)break;fs*=.96;mp.style.fontSize=fs+'px';
     }
-    mp.dataset.fs=fs;
+    mp.dataset.fs=fs;mp.style.setProperty('--phs',Math.max(12,Math.min(16,fs*.5))+'px');
   });
 }
 /* full-page layout (page fits the screen, controls docked at the bottom) is optional: off = the earlier scrolling layout */
@@ -766,6 +784,8 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('beforeinput',e=>{if(e.target.id==='wi'&&e.inputType==='deleteContentBackward'&&!e.target.value)tyBack()});
 
+let rfT;window.addEventListener('resize',()=>{clearTimeout(rfT);rfT=setTimeout(refit,150)});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refit);
+
 /* ============ UI shell ============ */
 const ui={tab:'today',ov:null,sheet:null,add:{type:'surah',s:1,j:30,pf:1,pt:1,af:1,at:1}};
 const root=$('#app');
@@ -785,7 +805,7 @@ function render(){
   afterRender();
 }
 function afterRender(){
-  document.documentElement.dataset.qf=(S&&S.set&&S.set.qfont)||'dk';
+  document.documentElement.dataset.qf=(S&&S.set&&S.set.qfont)||'dk';applyTheme();
   if(ui.ov==='sess')mountStep();
   else if(ui.ov==='quiz')mountQ();
   else if(ui.ov==='free')mountFree();
@@ -858,38 +878,38 @@ function viewToday(){
   return h;
 }
 
+const stg=(k,t)=>`<span class="stg" style="background:var(--s${k}s);color:var(--s${k})">${t}</span>`;
 function pathCard(){
   const win=newWindow(),nw=Object.entries(S.nw||{}).map(([p,x])=>({p:+p,gap:x.k+1,due:x.due})).sort((a,b)=>a.due.localeCompare(b.due)||a.p-b.p),mg=mergeGap();
   const dl=d=>diffDays(d,today())===0?'اليوم':new Date(d+'T12:00:00').toLocaleDateString('ar',{weekday:'long'});
-  const step=(n,c,t,body)=>`<div style="background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;gap:10px;align-items:flex-start"><span style="background:var(--bg-${c});color:var(--text-${c});border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">${ar(n)}</span><div class="small"><div style="font-weight:500">${t}</div>${body}</div></div>`;
+  const step=(n,t,body)=>`<div class="dc" style="margin:0"><div class="dr" style="border-top:0;grid-template-columns:34px 1fr"><span class="stg" style="background:var(--s${n}s);color:var(--s${n});text-align:center">${ar(n)}</span><div><b>${t}</b>${body}</div></div></div>`;
   const arrow=t=>`<div class="small muted" style="text-align:center">${t} ↓</div>`;
   return`<div class="card"><h2>مسار الحفظ الجديد</h2><div class="stack" style="gap:6px">`+
-   step(1,'accent','النافذة اليومية',win.length?`<div class="muted">ص ${pageRanges(win)} · تُراجَع كل يوم</div>`:'<div class="muted">لا صفحات فيها الآن</div>')+
-   arrow('عند خروج صفحة منها')+
-   step(2,'warning','التدرّج: الفاصل يتسع (يوم، يومان، ثلاثة…)',nw.length?nw.slice(0,6).map(x=>`<div class="muted">ص ${ar(x.p)}: فاصلها ${ar(x.gap)} · التالية ${dl(x.due)}</div>`).join('')+(nw.length>6?`<div class="muted">و${ar(nw.length-6)} صفحات أخرى</div>`:''):'<div class="muted">لا صفحات في التدرّج الآن</div>')+
+   step(1,'جديد: آخر ما حفظتَه',win.length?`<div class="small muted">ص ${pageRanges(win)} · تُراجَع كل يوم</div>`:'<div class="small muted">لا صفحات فيه الآن</div>')+
+   arrow('عند خروج صفحة منه')+
+   step(2,'التدرّج: الفاصل يتسع (يوم، يومان، ثلاثة…)',nw.length?nw.slice(0,6).map(x=>`<div class="small muted">ص ${ar(x.p)}: فاصلها ${ar(x.gap)} · التالية ${dl(x.due)}</div>`).join('')+(nw.length>6?`<div class="small muted">و${ar(nw.length-6)} صفحات أخرى</div>`:''):'<div class="small muted">لا صفحات في التدرّج الآن</div>')+
    arrow(`حين يبلغ الفاصل ${ar(mg)} أيام`)+
-   step(3,'success','القديم','<div class="muted">تدخل دورة مراجعة القديم مع بقية المحفوظ</div>')+
+   step(3,'القديم','<div class="small muted">تدخل دورة مراجعة القديم مع بقية المحفوظ</div>')+
   `</div></div>`;
 }
 function dayRow(x){
   const dn=new Date(x.d+'T12:00:00').toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'numeric'});
-  const c=(col,t)=>`<div style="color:var(--text-${col})">${t}</div>`,ev=(t)=>`<div class="small" style="background:var(--bg-warning);color:var(--text-warning);border-radius:6px;padding:2px 8px;display:inline-block;margin:2px 0">${t}</div>`;
-  let h=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-weight:500">${dn}${x.today?' · اليوم':''}${x.ov?' ✎':''}</b><button class="btn sm ghost" data-act="dayEdit" data-d="${x.d}">✎ تعديل</button></div>`;
-  h+=x.new?c('accent',`حفظ: ${rangeLabel(x.new[0],x.new[1])} · نحو ${fmt(x.lines)} سطر`):c('muted','حفظ: لا جديد');
-  const rv=[];if(x.win.length)rv.push('نافذة: ص '+pageRanges(x.win));if(x.due.length)rv.push('تدرّج: ص '+pageRanges(x.due.map(y=>y.p)));
-  if(rv.length)h+=c('warning',rv.join(' · '));
-  if(x.old.length)h+=c('success','قديم: ص '+pageRanges(x.old));
-  if(x.entered.length)h+=ev('⟵ تخرج من النافذة إلى التدرّج: ص '+pageRanges(x.entered));
-  if(x.merged.length)h+=ev('⟵ تنتقل إلى القديم: ص '+pageRanges(x.merged));
+  const pill=(t,c)=>`<span class="pill ${c||'warn'}" style="margin:3px 0 0 4px">${t}</span>`;
+  const rest=!x.new&&!x.lines;
+  let h=`<div class="dh"><b>${dn}${x.today?' <span class="pill">اليوم</span>':''}${x.ov?' <span class="pill warn">معدَّل</span>':''}</b><button class="btn sm ghost" data-act="dayEdit" data-d="${x.d}">✎ تعديل</button></div>`;
+  h+=`<div class="dr">${stg(1,'حفظ')}<div>${x.new?`${rangeLabel(x.new[0],x.new[1])} <span class="muted">· ${fmt(x.lines)} سطر</span>`:'<span class="muted">راحة، لا حفظ جديد</span>'}</div></div>`;
+  const rv=[];if(x.win.length)rv.push('ص '+pageRanges(x.win));
+  h+=`<div class="dr">${stg(2,'جديد')}<div>${rv.length?rv.join(' · '):'<span class="muted">—</span>'}${x.due.length?`<div class="small muted">تدرّج: ص ${pageRanges(x.due.map(y=>y.p))}</div>`:''}${x.entered.length?pill('تخرج إلى التدرّج: ص '+pageRanges(x.entered)):''}</div></div>`;
+  h+=`<div class="dr">${stg(3,'قديم')}<div>${x.old.length?'ص '+pageRanges(x.old)+` <span class="muted">· ${ar(x.old.length)} صفحة</span>`:'<span class="muted">—</span>'}${x.merged.length?pill('تنتقل إلى القديم: ص '+pageRanges(x.merged),'good'):''}</div></div>`;
   if(ui.ed===x.d)h+=dayEditor(x);
-  return`<div style="padding:8px 12px;border-top:0.5px solid var(--border)" class="small">${h}</div>`;
+  return`<div class="dc${x.today?' td':''}">${h}</div>`;
 }
 function dayEditor(x){
   const ov=((S.ov||{})[x.d])||{},lockNew=x.today&&(plan().done.new||plan().done.sess>0);
   const chip=(act,v,txt,on)=>`<button class="btn sm ${on?'primary':'ghost'}" data-act="${act}" data-d="${x.d}" data-v="${v}">${txt}</button>`;
-  return`<div class="card" style="margin-top:6px;padding:8px 10px"><div class="small muted">الحفظ الجديد${lockNew?' (بدأتَ حفظ اليوم، فلا يُعدَّل)':''}</div>${lockNew?'':`<div class="row" style="flex-wrap:wrap">${[3,4,5,6,7].map(n=>chip('edNew','lines:'+n,ar(n)+' أسطر',ov.lines===n&&!ov.ayas&&!ov.rest)).join('')}${[1,2,3,4].map(n=>chip('edNew','ayas:'+n,ar(n)+(n===1?' آية':' آيات'),ov.ayas===n)).join('')}${chip('edNew','rest','يوم راحة',ov.rest)}${chip('edNew','clear','الأصل',!ov.lines&&!ov.ayas&&!ov.rest)}</div>`}
+  return`<div style="padding:8px 12px;border-top:1px solid var(--line);background:var(--bg)"><div class="small muted">الحفظ${lockNew?' (بدأتَ حفظ اليوم، فلا يُعدَّل)':''}</div>${lockNew?'':`<div class="row" style="flex-wrap:wrap">${[3,4,5,6,7].map(n=>chip('edNew','lines:'+n,ar(n)+' أسطر',ov.lines===n&&!ov.ayas&&!ov.rest)).join('')}${[1,2,3,4].map(n=>chip('edNew','ayas:'+n,ar(n)+(n===1?' آية':' آيات'),ov.ayas===n)).join('')}${chip('edNew','rest','يوم راحة',!!ov.rest)}${chip('edNew','clear','الأصل',!ov.lines&&!ov.ayas&&!ov.rest)}</div>`}
   <div class="small muted" style="margin-top:6px">القديم (صفحات)</div><div class="row" style="flex-wrap:wrap">${[5,10,15,20].map(n=>chip('edOld','n:'+n,ar(n),ov.old===n)).join('')}${chip('edOld','n:0','بلا قديم',ov.old===0)}${chip('edOld','clear','الأصل',ov.old==null)}</div>
-  <div class="small muted" style="margin-top:6px">تتغير بعد التعديل الأيام التالية تلقائيًا. القديم يُؤخذ بكتل نصف جزء، فالعدد تقريبي.</div>
+  <div class="small muted" style="margin-top:6px">تتغير الأيام التالية تلقائيًا. القديم يُؤخذ بكتل نصف جزء، فالعدد تقريبي.</div>
   <div class="row" style="margin-top:6px"><button class="btn sm grow" data-act="edClose">إغلاق</button><button class="btn sm ghost grow" data-act="edReset">إلغاء كل تعديلاتي</button></div></div>`;
 }
 function viewSchedule(){
@@ -897,8 +917,10 @@ function viewSchedule(){
   ui.wo=ui.wo||{};const isOpen=k=>ui.wo[k]!==undefined?ui.wo[k]:k===0;
   const allOpen=wk.every((_,k)=>isOpen(k));
   const newL=f.reduce((a,x)=>a+x.lines,0),mer=f.reduce((a,x)=>a+x.merged.length,0);
-  const weeks=wk.map((days,k)=>`<div style="border:0.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:8px"><button class="btn ghost" style="width:100%;border-radius:0;display:flex;justify-content:space-between;background:var(--bg-neutral)" data-act="wkTog" data-k="${k}"><span style="font-weight:500">${['الأسبوع الأول','الأسبوع الثاني','الأسبوع الثالث','الأسبوع الرابع','الأسبوع الخامس'][k]}${k===0?' (الحالي)':''}</span><span class="small muted">${isOpen(k)?'مفتوح ▴':'مطوي ▾'}</span></button>${isOpen(k)?days.map(dayRow).join(''):''}</div>`).join('');
-  return pathCard()+`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">الخطة: ٣٠ يومًا</h2><button class="btn sm ghost" data-act="wkAll">${allOpen?'طيّ الكل':'فتح الكل'}</button></div><div class="small muted" style="margin:6px 0">نحو ${fmt(newL)} سطرًا جديدًا، وتنتقل ${ar(mer)} صفحة إلى القديم خلال الشهر.</div>${weeks}<div class="small muted">تقديري: يفترض أنك تُتم كل يوم، ويتغير القديم بحسب أدائك.</div></div>`;
+  const NM=['الأسبوع الأول','الأسبوع الثاني','الأسبوع الثالث','الأسبوع الرابع','الأسبوع الخامس'];
+  const weeks=wk.map((days,k)=>{const L=days.reduce((a,x)=>a+x.lines,0),O=days.reduce((a,x)=>a+x.old.length,0);
+    return`<div style="margin-bottom:10px"><button class="wkh" data-act="wkTog" data-k="${k}"><span><b>${NM[k]}${k===0?' (الحالي)':''}</b><span class="small muted" style="display:block">حفظ نحو ${fmt(L)} سطر · قديم ${ar(O)} صفحة</span></span><span class="small muted">${isOpen(k)?'▴':'▾'}</span></button>${isOpen(k)?days.map(dayRow).join(''):''}</div>`}).join('');
+  return pathCard()+`<div class="card"><div class="row between"><h2 style="margin:0">الخطة: ٣٠ يومًا</h2><button class="btn sm ghost" data-act="wkAll">${allOpen?'طيّ الكل':'فتح الكل'}</button></div><div class="small muted" style="margin:6px 0 10px">نحو ${fmt(newL)} سطرًا جديدًا، وتنتقل ${ar(mer)} صفحة إلى القديم خلال الشهر.</div>${weeks}<div class="small muted">تقديري: يفترض أنك تُتم كل يوم، ويتغير القديم بحسب أدائك.</div></div>`;
 }
 /* ============ mushaf tab, stats, settings ============ */
 function viewMem(){
@@ -953,6 +975,8 @@ function viewSet(){const s=S.set;
   <label>الأسئلة في القراءة التفاعلية<select data-bind="set.preQ"><option value="" ${!s.preQ?'selected':''}>على كل آية</option><option value="2" ${s.preQ==='2'?'selected':''}>على نصف الآيات</option><option value="3" ${s.preQ==='3'?'selected':''}>على ثلث الآيات</option></select></label>
   <label>طريقة قراءة المقدار القادم<select data-bind="set.preMode"><option value="" ${s.preMode!=='1'?'selected':''}>عادية</option><option value="1" ${s.preMode==='1'?'selected':''}>تفاعلية (آية آية مع أسئلة خاطفة)</option></select></label>
   <label>عرض الصفحة في الجلسات والقراءة<select data-bind="set.fullpg"><option value="" ${s.fullpg!=='1'?'selected':''}>كالسابق (تمرير)</option><option value="1" ${s.fullpg==='1'?'selected':''}>كاملة بلا تمرير</option></select></label>
+  <label>حجم صفحة المصحف<select data-bind="set.pgsz"><option value="" ${!s.pgsz?'selected':''}>الأكبر الممكن (تلقائي)</option><option value="m" ${s.pgsz==='m'?'selected':''}>أصغر قليلًا</option><option value="s" ${s.pgsz==='s'?'selected':''}>أصغر</option></select></label>
+  ${themePanel(s)}
   <label>خط نص القرآن<select data-bind="set.qfont"><option value="hafs" ${s.qfont==='hafs'?'selected':''}>عثمان طه (حفص)</option><option value="dk" ${!s.qfont||s.qfont==='dk'?'selected':''}>مصحف المدينة القديم (DigitalKhatt)</option><option value="thm" ${s.qfont==='thm'?'selected':''}>ثمانية</option></select></label>
   <label>إبقاء الشاشة نشطة أثناء استخدام التطبيق<select data-bind="set.wake"><option value="" ${s.wake!=='1'?'selected':''}>لا</option><option value="1" ${s.wake==='1'?'selected':''}>نعم</option></select></label>
   <label>تخطّي الخطوات الأسهل عند الإتقان<select data-bind="set.adapt"><option value="1" ${s.adapt!=='0'?'selected':''}>نعم</option><option value="0" ${s.adapt==='0'?'selected':''}>لا</option></select></label>
@@ -976,6 +1000,7 @@ function viewSet(){const s=S.set;
 const sheetOpts=p=>({st:(g,i)=>mem[i]?{c:'tg',a:'togw'}:{a:'togw'}});
 function viewSheet(){
   const sh=ui.sheet;
+  if(sh.t==='again'&&C)return againSheet();
   if(sh.t==='move'){return`<h2>موضع الحفظ الحالي</h2><label>السورة<select data-bind="mv.s">${D.s.map((s,k)=>`<option value="${k+1}" ${sh.s===k+1?'selected':''}>${ar(k+1)}. ${s[0]}</option>`).join('')}</select></label>
   <label>من الآية<select data-bind="mv.a">${Array.from({length:D.s[sh.s-1][1]},(_,k)=>`<option value="${k+1}" ${sh.a===k+1?'selected':''}>${ar(k+1)}</option>`).join('')}</select></label>
   <label class="row" style="flex-direction:row;gap:8px;color:var(--ink)"><input type="checkbox" style="width:auto" data-bind="mv.mark" ${sh.mark?'checked':''}>اعتبر ما قبل هذه الآية في السورة محفوظًا (يدخل في مراجعة القريب)</label>
@@ -987,6 +1012,21 @@ function viewSheet(){
     <div class="row"><button class="btn grow" data-act="setPage" data-v="1" data-p="${p}">حفظت الصفحة كلها</button><button class="btn grow" data-act="setPage" data-v="0" data-p="${p}">لا أحفظها</button></div>
     ${pageW(p)>=.15?`<button class="btn primary" data-act="startFree" data-p="${p}">اقرأها بالإخفاء</button><button class="btn" data-act="openFree" data-p="${p}">اختبرني فيها</button>`:''}`}
   return'';
+}
+
+/* ===== colour themes (all light) ===== */
+const THEMES=[['','أخضر زمردي (الأصل)',['#f3f7f5','#0c6a5a','#dbeee8','#1b7a43']],['blue','أزرق هادئ',['#f2f6fb','#1d5fa8','#dce9f7','#1b7a43']],['violet','بنفسجي',['#f6f3fa','#6b3fa0','#eadff5','#1b7a43']],['gold','ذهبي دافئ',['#f8f3e8','#8a5a12','#f3e4c0','#2f6b2a']],['gray','رمادي محايد',['#f3f3f3','#3d4a57','#e3e7eb','#1b7a43']]];
+const THC={'':'#0c6a5a',blue:'#1d5fa8',violet:'#6b3fa0',gold:'#8a5a12',gray:'#3d4a57'};
+function applyTheme(){
+  const r=document.documentElement,t=(S&&S.set&&S.set.theme)||'';
+  if(t)r.dataset.ct=t;else delete r.dataset.ct;
+  if(S&&S.set&&S.set.stages==='1')r.dataset.stages='1';else delete r.dataset.stages;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=THC[t]||THC[''];
+}
+function themePanel(s){
+  const cur=s.theme||'';
+  return`<div class="stack"><b>ألوان التطبيق</b><div class="thm">${THEMES.map(([k,n,c])=>`<button class="${cur===k?'on':''}" data-act="theme" data-v="${k}" aria-pressed="${cur===k}"><div class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</div><span class="small">${n}</span></button>`).join('')}</div>
+  <label>ألوان المراحل (حفظ / جديد / قديم)<select data-bind="set.stages"><option value="" ${s.stages!=='1'?'selected':''}>لون واحد</option><option value="1" ${s.stages==='1'?'selected':''}>لون لكل مرحلة</option></select></label></div>`;
 }
 /* ============ memorization session: learn ladder + tests, all inside the page ============ */
 let X=null,Q=null,O=null,R=null,C=null;
@@ -1509,7 +1549,7 @@ function startChain(key,first,method){
   if(first&&pages.includes(first)){const i=pages.indexOf(first);pages=pages.slice(i).concat(pages.slice(0,i))}
   if(!pages.length){toast('أنهيت هذا القسم');return}
   const m=method||S.set.rmethod||'rq';
-  C={key,pages,phases:RM[m]||RM.rq,pi:0,idx:0,res:{}};FR=null;WR=null;TY=null;PV=null;chainPage();
+  C={key,pages,phases:RM[m]||RM.rq,pi:0,idx:0,res:{},px:[],later:[],ext:false};FR=null;WR=null;TY=null;PV=null;chainPage();
 }
 const chainPh=()=>C.phases[C.pi];
 function chainPage(){
@@ -1520,8 +1560,9 @@ function chainPage(){
   if(ph==='write')wrStart(p);
 }
 /* record one page's result for the current phase; the last phase rates the page and marks it done */
-function chainRecord(p,s){
+function chainRecord(p,s,ix){
   const d=today(),P=plan();
+  if(C.ext||(C.px&&C.px[ix==null?C.idx:ix]))return;
   if(s!=null)C.res[p]=Math.min(C.res[p]||3,s);
   if(C.pi===C.phases.length-1){
     if(C.res[p]!=null)rate(p,C.res[p],d);else{const g=S.pg[p];if(g)g.last=d;else S.pg[p]={last:d,ivl:1,str:2,n:0}}
@@ -1535,15 +1576,16 @@ function chainAdvance(){
   if(C.idx<C.pages.length){chainPage();return}
   C.pi++;
   if(C.pi<C.phases.length){C.idx=0;chainPage();return}
+  if(C.later&&C.later.length){C.pages=C.later;C.later=[];C.px=[];C.ext=true;C.pi=0;C.idx=0;toast('الآن الصفحات التي طلبتَ إعادتها');chainPage();return}
   clearResume();closeOv();toast('أتممت المراجعة. بارك الله فيك');
 }
 function chainSkipPhase(){
-  for(let i=C.idx;i<C.pages.length;i++)chainRecord(C.pages[i],null);
+  for(let i=C.idx;i<C.pages.length;i++)chainRecord(C.pages[i],null,i);
   C.pi++;
   if(C.pi<C.phases.length){C.idx=0;chainPage()}else{clearResume();closeOv()}
 }
-const chainBar=()=>C?`<div class="row">${C.idx>0||C.pi>0?'<button class="btn sm ghost" data-act="cback">↩ رجوع</button>':''}<button class="btn sm ghost" data-act="cskipPage">تخطَّ هذه الصفحة</button><button class="btn sm ghost" data-act="cskipPhase">تخطَّ هذه المرحلة كلها</button></div>`:'';
-const chainSub=()=>C?`${C.phases[C.pi]==='read'?'قراءة بالإخفاء':C.phases[C.pi]==='write'?'كتابة':'اختبارات'} · صفحة ${ar(C.idx+1)} من ${ar(C.pages.length)} · المرحلة ${ar(C.pi+1)} من ${ar(C.phases.length)}`:'';
+const chainBar=()=>C?`<div class="row"><button class="btn sm ghost" data-act="agOpen">↻ إعادة صفحات</button>${C.idx>0||C.pi>0?'<button class="btn sm ghost" data-act="cback">↩ رجوع</button>':''}<button class="btn sm ghost" data-act="cskipPage">تخطَّ هذه الصفحة</button><button class="btn sm ghost" data-act="cskipPhase">تخطَّ هذه المرحلة كلها</button></div>`:'';
+const chainSub=()=>C?`${C.ext?'إعادة · ':''}${C.phases[C.pi]==='read'?'قراءة بالإخفاء':C.phases[C.pi]==='write'?'كتابة':'اختبارات'} · صفحة ${ar(C.idx+1)} من ${ar(C.pages.length)} · المرحلة ${ar(C.pi+1)} من ${ar(C.phases.length)}`:'';
 /* ---- writing phase: a short in-page typing test on the first ayah of the page, then one more position ---- */
 function wrStart(p){
   const ay=freeAy(p),first=ay[0],second=ay.length>1?pick(ay.slice(1)):null;
@@ -1567,6 +1609,23 @@ function mountWr(){
     mountPage(GP[WR.E[0].g],{st:TY.style});tyGo();
   }else if(TY&&TY.done&&PV)mountPage(PV.p,PV.o);
   if(!WR.res){const w=$('#wi');if(w)w.focus();tyStatus()}
+}
+
+/* ---- ask to review some pages again: now (right after this page) or after the whole quantity ---- */
+function chainAgain(pages,when){
+  if(!C||!pages.length)return;
+  if(when==='now'){C.pages.splice(C.idx+1,0,...pages);C.px=C.px||[];C.px.splice(C.idx+1,0,...pages.map(()=>true))}
+  else{C.later=C.later||[];pages.forEach(p=>{if(!C.later.includes(p))C.later.push(p)})}
+  saveResumeChain();
+}
+function againSheet(){
+  const sh=ui.sheet,pgs=[...new Set(C.pages)],cur=C.pages[C.idx];
+  return`<div class="row between"><h2>إعادة مراجعة صفحات</h2><button class="x" data-act="agClose">×</button></div>
+  <div class="small muted">اختر صفحة أو أكثر، ثم متى تريد إعادتها. الإعادة لا تغيّر خطة الجدول.</div>
+  <div class="chips">${pgs.map(p=>`<button class="chip ${sh.sel.includes(p)?'on':''}" data-act="agTog" data-p="${p}" aria-pressed="${sh.sel.includes(p)}">${ar(p)}${p===cur?' · الحالية':''}</button>`).join('')}</div>
+  <div class="row"><button class="btn sm ghost" data-act="agAll">${sh.sel.length===pgs.length?'إلغاء التحديد':'تحديد الكل'}</button></div>
+  ${C.later&&C.later.length?`<div class="small muted">في قائمة «بعد المقدار»: صفحة ${pageRanges(C.later)}</div>`:''}
+  <div class="row"><button class="btn primary grow" data-act="agDo" data-w="now" ${sh.sel.length?'':'disabled'}>الآن (بعد هذه الصفحة)</button><button class="btn grow" data-act="agDo" data-w="later" ${sh.sel.length?'':'disabled'}>بعد المقدار</button></div>`;
 }
 /* ============ free reading: hide ayahs, reveal to check, mark "knew it / forgot" ============ */
 let FR=null;
@@ -2084,7 +2143,7 @@ function saveResume(){
 }
 function saveResumeChain(){
   if(!C)return;
-  putResume('c:'+C.key,{t:'c',day:today(),ts:Date.now(),key:C.key,pages:C.pages,phases:C.phases,pi:C.pi,idx:C.idx,res:C.res});
+  putResume('c:'+C.key,{t:'c',day:today(),ts:Date.now(),key:C.key,pages:C.pages,phases:C.phases,pi:C.pi,idx:C.idx,res:C.res,px:C.px||[],later:C.later||[],ext:!!C.ext});
 }
 function clearResume(k){
   if(!S.resumes)return;
@@ -2102,7 +2161,7 @@ function resumeLabel(r){
 function resumeGo(k){
   const r=(S.resumes||{})[k];if(!r)return;
   if(r.t==='c'){
-    C={key:r.key,pages:r.pages,phases:r.phases,pi:r.pi,idx:r.idx,res:r.res||{}};FR=null;WR=null;TY=null;PV=null;chainPage();return;
+    C={key:r.key,pages:r.pages,phases:r.phases,pi:r.pi,idx:r.idx,res:r.res||{},px:r.px||[],later:r.later||[],ext:!!r.ext};FR=null;WR=null;TY=null;PV=null;chainPage();return;
   }
   if(!r.items.length||r.items.some(i=>i>=A.length)){clearResume(k);toast('تعذّر استئناف الجلسة');return}
   const items=r.items;
@@ -2515,6 +2574,11 @@ const A_={
   },
   sstep:()=>{X.res=null;advance()},
   sback:()=>{X.res=null;X.init=false;X.c=0;X.lv=0;X.rev=new Set();TY=null;O=null;PV=null;if(X.over)X.over=null;else if(X.si>0)X.si--;X.t0=Date.now();saveResume();render();const o=document.getElementById('ovroot');if(o)o.scrollTop=0},
+  theme:t=>{S.set.theme=t.dataset.v;save();applyTheme();render()},
+  agOpen:()=>{ui.sheet={t:'again',sel:[]};render()},agClose:()=>{ui.sheet=null;render()},
+  agTog:t=>{const p=+t.dataset.p,a=ui.sheet.sel,k=a.indexOf(p);if(k<0)a.push(p);else a.splice(k,1);render()},
+  agAll:()=>{const all=[...new Set(C.pages)];ui.sheet.sel=ui.sheet.sel.length===all.length?[]:all;render()},
+  agDo:t=>{const sel=ui.sheet.sel.slice().sort((a,b)=>a-b),w=t.dataset.w;chainAgain(sel,w);ui.sheet=null;toast(w==='now'?'تُعاد بعد هذه الصفحة':'ستُعاد بعد انتهاء المقدار');render()},
   cskipPage:()=>{chainRecord(C.pages[C.idx],null);chainAdvance()},cskipPhase:()=>chainSkipPhase(),fchain:()=>freeChainNext(),wrnext:()=>{chainRecord(WR.p,WR.res.s);chainAdvance()},
   skipAll:()=>{X.res=null;X.view='final';TY=null;O=null;PV=null;render()},
   qskip:()=>{Q.skip=true;finishQuiz(false)},
