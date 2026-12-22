@@ -1,5 +1,5 @@
 /* غيّر هذا الرقم عند كل تحديث للتطبيق (index.html أو data.json أو الخطوط) */
-const CACHE_VERSION = 'mhf-v47';
+const CACHE_VERSION = 'mhf-v48';
 
 const FONTS = [
   'thmanyahsans-Bold', 'thmanyahsans-Medium',
