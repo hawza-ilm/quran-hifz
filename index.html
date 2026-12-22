@@ -1051,7 +1051,7 @@ function qOpts(k,w){
   if(ui.qo!==k+(w||''))return'';
   const ty=qtypesFor(k),qn=+S.set.qn||3,ord=S.set.qord||'seq';
   const seg=(f,list,cur)=>`<div class="seg">${list.map(([v,n])=>`<button class="${String(cur)===String(v)?'on':''}" data-act="qset" data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  return`<div class="stack" style="background:var(--bg);border-radius:10px;padding:8px 10px"><div class="small muted">ترتيب الأسئلة</div>${seg('qord',[['seq','بالترتيب'],['mix','مخلوط']],ord)}
+  return`<div class="stack" style="background:var(--bg);border-radius:10px;padding:8px 10px"><div class="small muted">ترتيب الأسئلة (الصفحات والآيات)</div>${seg('qord',[['seq','بالترتيب بالكامل'],['mix','مخلوط بالكامل']],ord)}
   <div class="small muted">أنواع الأسئلة</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${[['c','إكمال'],['n','الآية التالية'],['m','المتشابهات'],['o','ترتيب الكلمات'],['f','الحرف الأول']].map(([v,n])=>`<button class="chip ${ty.includes(v)?'on':''}" data-act="qset" data-f="qt" data-kk="${k}" data-v="${v}" aria-pressed="${ty.includes(v)}">${n}</button>`).join('')}<button class="chip ${qbFor(k)?'on':''}" data-act="qset" data-f="qb" data-kk="${k}" aria-pressed="${qbFor(k)}">جسور الصفحات بعد الاختبار</button></div>
   <div class="small muted">عدد الأسئلة لكل صفحة</div>${seg('qn',[2,3,4,5].map(n=>[n,ar(n)]),qn)}</div>`;
 }
@@ -1476,14 +1476,17 @@ function fQ(i){
   return opts.length<2?null:{t:'f',i,opts:shuffle(opts)};
 }
 const errW=i=>(S.err[i]&&S.err[i].e)||0;
-function genQs(pages,per,types){
+function genQs(pages,per,types,seq){
   const qs=[];
   if(types&&types.length){
     pages.forEach((p,pi)=>{
       const all=pageAy[p].map(x=>x[0]).filter(i=>mem[i]);if(!all.length)return;
       const rest=all.slice(1).map(i=>[i,Math.random()+errW(i)*.6]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-      for(let k=0;k<per;k++){
-        const i=k===0?all[0]:(rest.length?rest[(k-1)%rest.length]:all[0]),t=types[(k+pi*per)%types.length];let q=null;
+      let pick=null;
+      if(seq){const sc=all.map(i=>[i,errW(i)+Math.random()*.3]);pick=(all.length<=per?all:sc.sort((a,b)=>b[1]-a[1]).slice(0,per).map(x=>x[0]).sort((a,b)=>a-b))}
+      const cnt=seq?pick.length:per;
+      for(let k=0;k<cnt;k++){
+        const i=seq?pick[k]:(k===0?all[0]:(rest.length?rest[(k-1)%rest.length]:all[0])),t=types[(k+pi*per)%types.length];let q=null;
         if(t==='m'){const m=mutQuestion([i]);if(m)q={t:'m',i,nx:m.nx,pre:m.pre,opts:m.opts}}
         else if(t==='n')q=nextQ(i);else if(t==='o')q=orderQ(i);else if(t==='f')q=fQ(i);
         if(!q)q=clozeQ(i);
@@ -1511,7 +1514,7 @@ function startQuiz(kind,o){
     const w=P.weak.filter(i=>mem[i]);pages=[...new Set(w.map(i=>A[i].pg))];
     qs=[];w.forEach(i=>{const q=clozeQ(i);q.p=A[i].pg;qs.push(q);const n=nextQ(i);if(n){n.p=A[i].pg;qs.push(n)}});
   }
-  else{pages=o.pages||[o.p];qs=genQs(pages,o.pages?(+S.set.qn||3):3,o.pages?(o.types||['c','n','m','o']):null);if(o.mix)qs=shuffle(qs)}
+  else{pages=o.pages||[o.p];qs=genQs(pages,o.pages?(+S.set.qn||3):3,o.pages?(o.types||['c','n','m','o']):null,o.pages&&!o.mix);if(o.mix)qs=shuffle(qs)}
   if(!qs.length){toast('لا توجد آيات محفوظة في هذه الصفحة');return}
   Q={chain:o.chain||null,kind,key:o.key||'',p:o.p||null,pages,qs,qi:0,stage:'q',pick:null,round:1,pe:{},wrong:new Set(),first:true,rnd:[],fix:[],log:[],practice:!!o.practice};
   Q.bridge=!!o.bridge;PV=null;TY=null;ui.ov='quiz';render();
