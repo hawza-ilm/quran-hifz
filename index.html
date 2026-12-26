@@ -268,8 +268,8 @@ function lineOfG(g){ /* index of the text line (0-based among all 15 lines) hold
 
 /* ============ state ============ */
 function defState(){return{v:2,ts:0,memStr:'0'.repeat(6236),ptr:0,log:[],pg:{},err:{},days:{},hist:{},jlast:null,nw:{},oldPtr:-1,
-  set:{lines:5,recent:10,old:10,mode:'before',reps:5,size:0,sess:5,times:['06:30','10:00','14:00','18:00','21:30'],gap:40,rmethod:'rq',merge:0,rtime:'08:00'},onb:false}}
-function mergeSet(o){const d=defState().set;const s=Object.assign(d,o||{});if(!s.rmethod)s.rmethod='rq';if(s.merge===7)s.merge=0;return s}
+  set:{lines:5,recent:10,old:10,mode:'before',reps:5,size:0,sess:5,times:['06:30','10:00','14:00','18:00','21:30'],gap:40,rmethod:'rq',merge:0,nmax:15,nout:10,blk:'h',rtime:'08:00'},onb:false}}
+function mergeSet(o){const d=defState().set;const s=Object.assign(d,o||{});if(!s.rmethod)s.rmethod='rq';if(s.merge===7)s.merge=0;if(s.nmax===16&&!s.nmax15){s.nmax=15;s.nmax15=1}return s}
 function loadMem(){mem=new Uint8Array(N);for(let i=0;i<N;i++)mem[i]=S.memStr[i]==='1'?1:0}
 function saveMem(){S.memStr=Array.from(mem).join('')}
 let saveT=null,dbRef=null;
@@ -325,17 +325,33 @@ function weakList(n=5){return Object.entries(S.err).filter(([i,e])=>e.e>=2&&mem[
 function pickPages(cands,q){const out=[];let sum=0;for(const p of cands){if(sum>=q-.01)break;out.push(p);sum+=pageW(p)}return out}
 const sumW=a=>a.reduce((q,p)=>q+pageW(p),0);
 /* review units: every juz is split into two halves (juz 1 = pages 1-11 and 12-21); juz 30 is one whole unit */
-let BLK=null;
+let BLK=null,BLKK=null;
+const BLKD={h:2,j:1,q:4};
+function blocksFor(key){
+  const B=[];
+  if(key==='e'){for(let p=1;p<=604;p++)B.push([p,p]);return B}
+  const n=BLKD[key]||2;
+  for(let j=0;j<29;j++){const x=D.j[j],y=D.j[j+1]-1,h=Math.ceil((y-x+1)/n);for(let t=0;t<n;t++){const s=x+t*h,e=Math.min(y,s+h-1);if(s<=e)B.push([s,e])}}
+  B.push([D.j[29],604]);return B;
+}
 function blocks(){
-  if(BLK)return BLK;BLK=[];
-  for(let j=0;j<29;j++){const a=D.j[j],b=D.j[j+1]-1,h=Math.ceil((b-a+1)/2);BLK.push([a,a+h-1],[a+h,b])}
-  BLK.push([D.j[29],604]);return BLK;
+  const key=S.set.blk||'h';
+  if(BLK&&BLKK===key)return BLK;BLKK=key;BLK=blocksFor(key);return BLK;
+}
+/* when the block unit changes, keep the old-review pointer on the same page */
+function syncBlk(){
+  const cur=S.set.blk||'h';
+  if(S.blkK&&S.blkK!==cur&&S.oldPtr!=null){const ob=blocksFor(S.blkK)[S.oldPtr];if(ob){const lp=ob[1],nb=blocksFor(cur);const ix=nb.findIndex(([x,y])=>lp>=x&&lp<=y);S.oldPtr=ix<0?null:ix}}
+  S.blkK=cur;
 }
 const blockIdx=p=>blocks().findIndex(([a,b])=>p>=a&&p<=b);
 function newWindow(){
-  const q=S.set;if(!(q.recent>0))return[];
+  const q=S.set;if(!(q.nmax>0))return[];
   const cp=A[Math.min(S.ptr,N-1)].pg,mp=new Set(memPages()),w=[];
-  for(let p=cp-1;p>=1&&w.length<q.recent&&mp.has(p);p--)w.unshift(p);
+  if((S.cut||0)>=cp)S.cut=0;
+  for(let p=cp-1;p>(S.cut||0)&&p>=1&&mp.has(p);p--)w.unshift(p);
+  /* the new box grows to nmax pages; then the oldest nout pages leave it together as one block for the merge box */
+  if(w.length>=q.nmax){const out=Math.min(Math.max(1,q.nout|0),w.length-1);S.cut=w[out-1];return w.slice(out)}
   return w;
 }
 /* manual edits of a day: S.ov[date]={lines,ayas,rest,old} — applied on top of the normal plan */
@@ -360,6 +376,7 @@ function genPlan(d){
 }
 function genPlanRaw(d){
   const q=S.set,mp=new Set(memPages());S.nw=S.nw||{};
+  syncBlk();
   const chunk=makeChunk();
   /* "new" = a sliding window: the last pages memorized in the current surah, before the page being memorized now. Reviewed daily.
      When a newer page completes, the oldest leaves the window and graduates into old with widening gaps (skip 1 day, 2 days, 3 ...). */
@@ -368,7 +385,8 @@ function genPlanRaw(d){
   else(S.win||[]).forEach(p=>{if(!win.includes(p)&&mp.has(p)&&!S.nw[p])S.nw[p]={k:0,due:addDays(d,1)}});
   S.win=win;
   const due=Object.entries(S.nw).filter(([p,x])=>x.due<=d&&mp.has(+p)).sort((a,b)=>a[1].due.localeCompare(b[1].due)||a[0]-b[0]).map(x=>+x[0]);
-  const recent=[...new Set(win.concat(due.slice(0,Math.max(2,q.recent))))].sort((a,b)=>a-b);
+  const recent=[...new Set(win.concat(due.slice(0,Math.max(2,q.recent,q.nout|0))))].sort((a,b)=>a-b);
+  const mg=recent.filter(p=>S.nw[p]);
   const rs=new Set(recent),inNew=new Set(Object.keys(S.nw).map(Number));
   /* old material: strictly in order, half-juz by half-juz; weak pages come back sooner */
   const pool=[...mp].filter(p=>!rs.has(p)&&!inNew.has(p));
@@ -378,10 +396,10 @@ function genPlanRaw(d){
   const nb=blocks().length,ptr=S.oldPtr==null?-1:S.oldPtr;
   const order=Object.keys(byB).map(Number).sort((a,b)=>((a-ptr-1+nb)%nb)-((b-ptr-1+nb)%nb));
   let old=bo.slice();const oldB=[];
-  for(const bi of order){if(sumW(old)>=q.old*.5)break;old=old.concat(byB[bi]);oldB.push(bi)}
+  for(const bi of order){if(sumW(old)>=q.old*(S.set.blk==='e'?1:.5))break;old=old.concat(byB[bi]);oldB.push(bi)}
   old=[...new Set(old)].sort((a,b)=>a-b);
   let y=[];for(let k=S.log.length-1;k>=0;k--){const e=S.log[k],gap=diffDays(d,e.d);if(gap>=1&&gap<=2){for(let i=e.f;i<=e.t;i++)y.push(i);break}}
-  return{v:9,new:chunk,yest:y,recent,old,oldB,boost:bo,juz:false,weak:weakList(5),done:{new:false,sess:0,lastSess:0,yest:false,weak:false,juz:false,pages:{}}};
+  return{v:9,new:chunk,yest:y,recent,mg,old,oldB,boost:bo,juz:false,weak:weakList(5),done:{new:false,sess:0,lastSess:0,yest:false,weak:false,juz:false,pages:{}}};
 }
 /* a reviewed new page: widen the gap on success, shorten it on weakness, merge into old at the end */
 function advanceNew(p,s,d){
@@ -891,7 +909,7 @@ function viewToday(){
   }else h+=taskBox('new','حفظ جديد','لا يوجد ما تحفظه. اختر موضعًا آخر.',false,'',`<button class="btn sm" data-act="moveSheet">اختر موضع الحفظ</button>`);
   if(PR)h+=taskBox('pre','قراءة المقدار القادم (اختياري)',`صفحات ${pageRanges(PR.pages)}. ما لم تحفظه من صفحة الحفظ ثم ${ar(PR.N)} صفحات بعدها`,!!P.done.pre,`<button class="btn ${P.done.pre?'':'primary'}" data-act="startPre">${P.done.pre?'اقرأ مرة أخرى':'ابدأ'}</button>`);
   if(P.yest.length)h+=taskBox('yest','تثبيت ما حفظته أمس',`${rangeLabel(P.yest[0],P.yest.at(-1))}. اختبار قصير قبل غيره`,P.done.yest,`<button class="btn" data-act="startYest">${P.done.yest?'عرض':'ابدأ'}</button>`,P.done.yest?'':'<button class="btn sm ghost" data-act="finishAll" data-v="yest">أنهِ الكل</button>');
-  {const ml=P.recent.filter(p=>MGS.has(p)),md=ml.every(p=>P.done.pages['r'+p]);h+=taskBox('merge','مراجعة ما سيندمج في القديم',ml.length?`صفحات ${pageRanges(ml)}. آخر مراجعة لها في التدرّج قبل أن تنتقل إلى القديم.`:'لا صفحات للدمج اليوم',ml.length>0&&md,'',ml.length?pagesRow(ml,dnR,'openR')+revBtns('r','m',md):'')}
+  {const ml=P.recent.filter(p=>MGS.has(p)),md=ml.every(p=>P.done.pages['r'+p]);h+=taskBox('merge','مراجعة ما سيندمج في القديم',ml.length?`صفحات ${pageRanges(ml)} · كتلة تُراجَع بفواصل تتسع حتى تندمج في القديم`:'لا صفحات للدمج اليوم',ml.length>0&&md,'',ml.length?pagesRow(ml,dnR,'openR')+revBtns('r','m',md):'')}
   if(rl.length)h+=taskBox('recent',`مراجعة الجديد · ${ar(rl.length)} صفحات`,`صفحات ${pageRanges(rl)} · تُراجَع يوميًا`,rl.every(p=>P.done.pages['r'+p]),'',pagesRow(rl,dnR,'openR')+revBtns('r','',rl.every(p=>P.done.pages['r'+p]))+`<div class="row wrap"><button class="btn sm" data-act="tryNew">✍️ جرّب حفظك الجديد</button>${rl.every(p=>P.done.pages['r'+p])?'<button class="btn sm" data-act="repeatNew">↻ راجع الجديد مرة أخرى</button>':'<button class="btn sm ghost" data-act="finishAll" data-v="recent">أنهِ كل صفحات القريب</button>'}</div>`);
   if(P.old.length)h+=taskBox('old',`مراجعة القديم · ${ar(P.old.length)} صفحات`,`صفحات ${pageRanges(P.old)}. `+(bset.size?`↻ فيها صفحات ضعيفة سابقة تعود لتقوى (${ar(bset.size)})`:'القسم الأولى بالمراجعة وفق ضعفه وبعد عهده'),P.old.every(p=>P.done.pages['o'+p]),'',pagesRow(P.old,dnO,'openO',bset)+revBtns('o','',P.old.every(p=>P.done.pages['o'+p]))+`<div class="row wrap"><span class="row" style="gap:4px"><input type="number" id="moN" min="1" max="200" value="1" style="width:64px" aria-label="عدد الصفحات"><button class="btn sm" data-act="moreOld">＋ زد صفحات القديم</button></span>${P.old.every(p=>P.done.pages['o'+p])?'<button class="btn sm" data-act="repeatOld">↻ راجع القديم مرة أخرى</button>':''}${P.old.every(p=>P.done.pages['o'+p])?'':'<button class="btn sm ghost" data-act="finishAll" data-v="old">أنهِ كل صفحات القديم</button>'}</div>`);
   if(P.weak.length)h+=taskBox('weak','نقاط الضعف',`${ar(P.weak.length)} آيات تعثّرت فيها كثيرًا`,P.done.weak,`<button class="btn" data-act="startWeak">${P.done.weak?'عرض':'ابدأ'}</button>`,P.done.weak?'':'<button class="btn sm ghost" data-act="finishAll" data-v="weak">أنهِ الكل</button>');
@@ -987,9 +1005,13 @@ function viewSet(){const s=S.set;
   return`<div class="stack"><h1>الإعدادات</h1>
   <div class="card stack"><h2>الخطة اليومية</h2>
   <label>أسطر الحفظ الجديد في اليوم<input type="number" min="1" max="30" value="${s.lines}" data-bind="set.lines"></label>
-  <label>أكثر صفحات الجديد في اليوم (تتأجل الزيادة ليوم تالٍ)<input type="number" min="0" max="40" value="${s.recent}" data-bind="set.recent"></label>
-  <label>أقل صفحات لمراجعة القديم (تُكمل بنصف جزء كامل)<input type="number" min="0" max="60" value="${s.old}" data-bind="set.old"></label>
-  <label>فاصل الدمج في القديم (أيام) — 0 = تلقائي: تندمج الصفحة عندما يبلغ فاصلها دورة القديم كاملة<input type="number" min="0" max="60" value="${s.merge}" data-bind="set.merge"></label>
+  <label>حدّ تجمّع «الجديد» (صفحات): إذا بلغه خرجت أقدم صفحاته إلى صندوق الدمج<input type="number" min="4" max="40" value="${s.nmax}" data-bind="set.nmax"></label>
+  <label>عدد الصفحات التي تخرج دفعة واحدة إلى الدمج<input type="number" min="1" max="30" value="${s.nout}" data-bind="set.nout"></label>
+  <label>أكثر صفحات الدمج في اليوم<input type="number" min="0" max="40" value="${s.recent}" data-bind="set.recent"></label>
+  <label>كمية القديم في اليوم (صفحات)<input type="number" min="0" max="200" value="${s.old}" data-bind="set.old"></label>
+  <div class="row wrap">${[5,10,15,20,30,40].map(n=>`<button class="btn sm ${+s.old===n?'primary':''}" data-act="setOld" data-v="${n}">${ar(n)}</button>`).join('')}<button class="btn sm ${+s.old===20&&s.blk==='j'?'primary':''}" data-act="setOld" data-v="20" data-b="j">جزء</button></div>
+  <label>وحدة القديم: كيف تُقسَّم صفحاته (يأخذ البرنامج وحدات كاملة حتى يبلغ الكمية)<select data-bind="set.blk"><option value="e" ${s.blk==='e'?'selected':''}>الصفحات بالضبط</option><option value="q" ${s.blk==='q'?'selected':''}>ربع جزء</option><option value="h" ${(s.blk||'h')==='h'?'selected':''}>نصف جزء</option><option value="j" ${s.blk==='j'?'selected':''}>جزء كامل</option></select></label>
+  <label>فاصل الدمج في القديم (أيام) — 0 = تلقائي: تتسع فواصل مراجعة الكتلة حتى يبلغ فاصلها دورة القديم فتندمج<input type="number" min="0" max="60" value="${s.merge}" data-bind="set.merge"></label>
   <label>قراءة المقدار القادم كل يوم (اختياري): عدد الصفحات بعد صفحة الحفظ<select data-bind="set.pre"><option value="" ${!s.pre?'selected':''}>بدون</option><option value="3" ${s.pre==="3"?'selected':''}>٣ صفحات</option><option value="5" ${s.pre==="5"?'selected':''}>٥ صفحات</option><option value="10" ${s.pre==="10"?'selected':''}>١٠ صفحات</option></select></label>
   <label>الانتقال التلقائي بعد الإجابة<select data-bind="set.preAuto"><option value="1" ${s.preAuto!=='0'?'selected':''}>نعم</option><option value="0" ${s.preAuto==='0'?'selected':''}>لا، أضغط تابع</option></select></label>
   <label>الأسئلة في القراءة التفاعلية<select data-bind="set.preQ"><option value="" ${!s.preQ?'selected':''}>على كل آية</option><option value="2" ${s.preQ==='2'?'selected':''}>على نصف الآيات</option><option value="3" ${s.preQ==='3'?'selected':''}>على ثلث الآيات</option></select></label>
@@ -1053,7 +1075,7 @@ function themePanel(s){
 let MGS=new Set();
 const qtypesFor=k=>S.set['qt'+k]||(k==='r'?['c','n','m','o','f']:['n','m','o','f']),qbFor=k=>S.set['qb'+k]!=='0';
 function mergeToday(P){
-  try{const f=forecast(1)[0];return new Set((f&&f.merged||[]).filter(p=>P.recent.includes(p)))}catch(e){return new Set()}
+  if(P.mg)return new Set(P.mg.filter(p=>P.recent.includes(p)));return new Set(P.recent.filter(p=>S.nw&&S.nw[p]))
 }
 function revList(k,w){const P=plan();if(k==='o')return P.old;return P.recent.filter(p=>w==='m'?MGS.has(p):!MGS.has(p))}
 function qOpts(k,w){
@@ -2679,6 +2701,7 @@ const A_={
   startLesson:()=>startSession('les'),
   tryNew:()=>startSession('try'),
   moreSess:()=>{const P=plan();P.done.x=(P.done.x||0)+1;save();toast('أُضيفت جلسة تحفيظ إلى اليوم');render()},
+  setOld:t=>{S.set.old=+t.dataset.v;if(t.dataset.b)S.set.blk=t.dataset.b;softReplan();save();rr()},
   moreOld:()=>{
     const el=document.getElementById('moN'),want=Math.max(1,Math.min(200,Math.round(+(el&&el.value)||1)));
     const P=plan();let add=[],g=0;
