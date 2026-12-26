@@ -377,6 +377,7 @@ function genPlan(d){
 function genPlanRaw(d){
   const q=S.set,mp=new Set(memPages());S.nw=S.nw||{};
   syncBlk();
+  if(!S.mig51){S.mig51=1;try{const cp=A[Math.min(S.ptr,N-1)].pg,run=[];for(let p=cp-1;p>=1&&mp.has(p);p--)run.unshift(p);run.slice(-(q.nmax||15)).forEach(p=>{delete S.nw[p]});S.cut=0}catch(e){}}
   const chunk=makeChunk();
   /* "new" = a sliding window: the last pages memorized in the current surah, before the page being memorized now. Reviewed daily.
      When a newer page completes, the oldest leaves the window and graduates into old with widening gaps (skip 1 day, 2 days, 3 ...). */
@@ -399,7 +400,7 @@ function genPlanRaw(d){
   for(const bi of order){if(sumW(old)>=q.old*(S.set.blk==='e'?1:.5))break;old=old.concat(byB[bi]);oldB.push(bi)}
   old=[...new Set(old)].sort((a,b)=>a-b);
   let y=[];for(let k=S.log.length-1;k>=0;k--){const e=S.log[k],gap=diffDays(d,e.d);if(gap>=1&&gap<=2){for(let i=e.f;i<=e.t;i++)y.push(i);break}}
-  return{v:9,new:chunk,yest:y,recent,mg,old,oldB,boost:bo,juz:false,weak:weakList(5),done:{new:false,sess:0,lastSess:0,yest:false,weak:false,juz:false,pages:{}}};
+  return{v:10,new:chunk,yest:y,recent,mg,old,oldB,boost:bo,juz:false,weak:weakList(5),done:{new:false,sess:0,lastSess:0,yest:false,weak:false,juz:false,pages:{}}};
 }
 /* a reviewed new page: widen the gap on success, shorten it on weakness, merge into old at the end */
 function advanceNew(p,s,d){
@@ -441,7 +442,7 @@ function oldAdvance(P){
 }
 function plan(){
   const d=today();
-  if(S.days[d]&&S.days[d].v<9){const od=S.days[d].done;delete S.days[d];S.days[d]=genPlan(d);S.days[d].done=od}
+  if(S.days[d]&&S.days[d].v<10){const od=S.days[d].done;delete S.days[d];S.days[d]=genPlan(d);S.days[d].done=od}
   if(!S.days[d]){S.days[d]=genPlan(d);for(const k of Object.keys(S.days))if(diffDays(d,k)>30)delete S.days[k];save()}
   const P=S.days[d];
   if(P.new&&!P.done.new&&P.done.sess>=sessN(P)&&P.done.sess>0){finalizeNew(P);save()}
